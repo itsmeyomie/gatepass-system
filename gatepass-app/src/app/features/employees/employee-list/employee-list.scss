@@ -1,0 +1,11 @@
+:host { display: block; }
+.add-card { margin-bottom: 16px; }
+.form-footer { margin-top: 16px; display: flex; justify-content: flex-end; }
+.checkbox-field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.checkbox-field input { width: auto; }

@@ -1,0 +1,79 @@
+<div class="page-header">
+  <div>
+    <h1>Vehicles</h1>
+    <p class="subtitle">Manage vehicle records — edit or delete mistaken entries</p>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-outline" routerLink="/plate-recognition">AI Plate Scan</a>
+    @if (canRegister()) {
+      <a class="btn btn-primary" routerLink="/vehicles/register">+ Register Vehicle</a>
+    }
+  </div>
+</div>
+
+@if (editing(); as v) {
+  <div class="card add-card edit-card">
+    <div class="card-header"><span class="card-title">Edit Vehicle — {{ v.plateNumber }}</span></div>
+    <div class="form-grid">
+      <div class="form-field"><label>Plate Number</label><input [(ngModel)]="v.plateNumber" /></div>
+      <div class="form-field"><label>Type</label><select [(ngModel)]="v.type">@for (t of types; track t) { <option [value]="t">{{ t }}</option> }</select></div>
+      <div class="form-field"><label>Make</label><input [(ngModel)]="v.make" /></div>
+      <div class="form-field"><label>Color</label><input [(ngModel)]="v.color" /></div>
+      <div class="form-field"><label>Owner / Company</label><input [(ngModel)]="v.ownerOrCompany" /></div>
+      <div class="form-field"><label>Driver</label><input [(ngModel)]="v.driverName" /></div>
+      <div class="form-field"><label>Driver Phone</label><input [(ngModel)]="v.driverPhone" /></div>
+      <div class="form-field full-width"><label>Purpose</label><input [(ngModel)]="v.purpose" /></div>
+    </div>
+    <div class="form-footer">
+      <button class="btn btn-primary" type="button" (click)="saveEdit()">Save Changes</button>
+      <button class="btn btn-outline" type="button" (click)="editing.set(null)">Cancel</button>
+      <button class="btn btn-ghost danger-text" type="button" (click)="deleteVehicle(v)">Delete Record</button>
+    </div>
+  </div>
+}
+
+<div class="card">
+  <div class="toolbar">
+    <div class="filters">
+      @for (s of statuses; track s) {
+        <button class="chip" [class.chip-active]="filter() === s" type="button" (click)="setFilter(s)">{{ s }}</button>
+      }
+    </div>
+    <input class="search" type="search" placeholder="Search plate, company, driver…" (input)="onSearch($event)" />
+  </div>
+
+  @if (vehicles().length) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Plate</th><th>Type</th><th>Company</th><th>Driver</th><th>Purpose</th><th>Status</th><th>Entry</th><th>Exit</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          @for (v of vehicles(); track v.id) {
+            <tr>
+              <td><span class="plate-text">{{ v.plateNumber }}</span></td>
+              <td>{{ v.type }}</td>
+              <td>{{ v.ownerOrCompany }}</td>
+              <td>{{ v.driverName }}</td>
+              <td>{{ v.purpose }}</td>
+              <td><app-status-badge [status]="v.status" /></td>
+              <td>{{ v.entryTime ? (v.entryTime | date: 'MMM d, HH:mm') : '—' }}</td>
+              <td>{{ v.exitTime ? (v.exitTime | date: 'MMM d, HH:mm') : '—' }}</td>
+              <td class="actions-cell">
+                @if (canManage()) {
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="startEdit(v)">Edit</button>
+                }
+                @if (canExit() && v.status === 'Inside') {
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="recordExit(v.id)">Exit</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty-state">No vehicles match your filters.</p>
+  }
+</div>
+

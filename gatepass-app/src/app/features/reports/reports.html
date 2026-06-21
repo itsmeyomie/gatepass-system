@@ -1,0 +1,289 @@
+<div class="page-header">
+
+  <div class="header-brand">
+
+    <img src="/assets/dessra-logo.png" alt="Dessra Ventures" class="report-logo" />
+
+    <div>
+
+      <h1>Reports &amp; Analytics</h1>
+
+      <p class="subtitle">Branded PDF/Excel exports · Crystal Reports templates · Date range filtering</p>
+
+    </div>
+
+  </div>
+
+  <div class="header-actions">
+
+    <button class="btn btn-outline" type="button" (click)="exportExcel()">Export Excel</button>
+
+    <button class="btn btn-primary" type="button" (click)="exportPdf()">Export PDF</button>
+
+  </div>
+
+</div>
+
+
+
+<div class="card range-card">
+
+  <div class="range-row">
+
+    <div class="form-field">
+
+      <label>From</label>
+
+      <input type="date" [(ngModel)]="startDate" />
+
+    </div>
+
+    <div class="form-field">
+
+      <label>To</label>
+
+      <input type="date" [(ngModel)]="endDate" />
+
+    </div>
+
+    <button class="btn btn-outline" type="button" (click)="applyRange()">Apply Range</button>
+
+  </div>
+
+  <p class="muted crystal-note">
+
+    Crystal template: <strong>{{ activeTemplate().crystalReportFile }}</strong>
+
+    · Period: {{ dateRangeLabel() }}
+
+  </p>
+
+</div>
+
+
+
+<div class="filters tab-row">
+
+  @for (t of templates; track t.id) {
+
+    <button class="chip" [class.chip-active]="tab() === t.category" type="button" (click)="setTab(t.category)">
+
+      {{ t.category }}
+
+    </button>
+
+  }
+
+</div>
+
+
+
+<div class="report-preview card">
+
+  <div class="preview-header">
+
+    <img src="/assets/dessra-logo.png" alt="Dessra" class="preview-logo" />
+
+    <div>
+
+      <h2>{{ activeTemplate().name }}</h2>
+
+      <p class="muted">{{ activeTemplate().description }}</p>
+
+    </div>
+
+  </div>
+
+
+
+  @switch (tab()) {
+
+    @case ('Daily') {
+
+      <div class="tiles">
+
+        <div class="tile"><div class="tv">{{ daily().visitorsToday }}</div><div class="tl">Visitors</div></div>
+
+        <div class="tile"><div class="tv">{{ daily().vehiclesToday }}</div><div class="tl">Vehicles</div></div>
+
+        <div class="tile"><div class="tv warn">{{ daily().pendingApprovals }}</div><div class="tl">Pending</div></div>
+
+        <div class="tile"><div class="tv ok">{{ daily().approvedVisitors }}</div><div class="tl">Approved</div></div>
+
+        <div class="tile"><div class="tv danger">{{ daily().rejectedVisitors }}</div><div class="tl">Rejected</div></div>
+
+      </div>
+
+    }
+
+    @case ('Monthly') {
+
+      <div class="chart-grid">
+
+        <div class="card inner-card">
+
+          <h3>Department Visits</h3>
+
+          <app-bar-chart [labels]="monthlyDeptLabels()" [values]="monthlyDeptValues()" title="Visits" />
+
+        </div>
+
+      </div>
+
+      <table class="data-table">
+
+        <thead><tr><th>Department</th><th>Visits</th></tr></thead>
+
+        <tbody>
+
+          @for (d of monthly().departmentVisits; track d.department) {
+
+            <tr><td>{{ d.department }}</td><td>{{ d.visits }}</td></tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    }
+
+    @case ('Annual') {
+
+      <div class="tiles">
+
+        <div class="tile tile-brand"><div class="tv">{{ annual().totalVisitors }}</div><div class="tl">Visitors</div></div>
+
+        <div class="tile tile-brand"><div class="tv">{{ annual().totalVehicleMovements }}</div><div class="tl">Movements</div></div>
+
+      </div>
+
+      <div class="chart-grid">
+
+        <div class="card inner-card">
+
+          <h3>Top Vehicles</h3>
+
+          <app-bar-chart [labels]="annualVehicleLabels()" [values]="annualVehicleValues()" color="#ec4899" />
+
+        </div>
+
+      </div>
+
+    }
+
+    @case ('Vehicle Frequency') {
+
+      <app-bar-chart [labels]="freqLabels()" [values]="freqValues()" title="Visits" />
+
+      <table class="data-table">
+
+        <thead><tr><th>#</th><th>Plate</th><th>Company</th><th>Visits</th></tr></thead>
+
+        <tbody>
+
+          @for (v of vehicleFrequency(); track v.plateNumber; let i = $index) {
+
+            <tr><td>{{ i + 1 }}</td><td class="plate-text">{{ v.plateNumber }}</td><td>{{ v.company || '—' }}</td><td>{{ v.visits }}</td></tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    }
+
+    @case ('Supplier Visits') {
+
+      <app-bar-chart [labels]="supplierLabels()" [values]="supplierValues()" color="#ec4899" title="Supplier Visits" />
+
+      <table class="data-table">
+
+        <thead><tr><th>Supplier</th><th>Visits</th><th>Last Visit</th></tr></thead>
+
+        <tbody>
+
+          @for (s of supplierVisits(); track s.supplier) {
+
+            <tr><td>{{ s.supplier }}</td><td>{{ s.visits }}</td><td>{{ s.lastVisit ? (s.lastVisit | date: 'mediumDate') : '—' }}</td></tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    }
+
+    @case ('Custom Range') {
+
+      <div class="tiles">
+
+        <div class="tile"><div class="tv">{{ rangeReport().visitors }}</div><div class="tl">Visitors in Range</div></div>
+
+        <div class="tile"><div class="tv">{{ rangeReport().vehicles }}</div><div class="tl">Vehicles in Range</div></div>
+
+        <div class="tile"><div class="tv warn">{{ rangeReport().approvalsPending }}</div><div class="tl">Pending</div></div>
+
+      </div>
+
+      <div class="chart-grid">
+
+        <div class="card inner-card">
+
+          <h3>Daily Trend — Visitors</h3>
+
+          <app-line-chart [labels]="chartData().trendLabels" [values]="chartData().visitorTrend" title="Visitors" />
+
+        </div>
+
+        <div class="card inner-card">
+
+          <h3>Department Breakdown</h3>
+
+          <app-bar-chart [labels]="chartData().deptLabels" [values]="chartData().deptValues" title="Visits" />
+
+        </div>
+
+      </div>
+
+    }
+
+  }
+
+</div>
+
+
+
+<div class="card catalog-card">
+
+  <h3>Report Catalog (Crystal Reports)</h3>
+
+  <table class="data-table">
+
+    <thead><tr><th>Report</th><th>Crystal .rpt File</th><th>Description</th></tr></thead>
+
+    <tbody>
+
+      @for (t of templates; track t.id) {
+
+        <tr [class.active-row]="tab() === t.category">
+
+          <td><button class="link-btn" type="button" (click)="setTab(t.category)">{{ t.name }}</button></td>
+
+          <td><code>{{ t.crystalReportFile }}</code></td>
+
+          <td>{{ t.description }}</td>
+
+        </tr>
+
+      }
+
+    </tbody>
+
+  </table>
+
+</div>
+
+

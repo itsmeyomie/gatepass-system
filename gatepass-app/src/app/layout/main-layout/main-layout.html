@@ -1,0 +1,75 @@
+<div class="layout" [class.sidebar-open]="sidebarOpen()">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="/assets/dessra-logo.png" alt="Dessra Ventures" class="sidebar-logo" />
+    </div>
+
+    <nav
+      class="nav"
+      role="menubar"
+      aria-label="Main navigation"
+      (keydown)="onNavKeydown($event)"
+    >
+      @for (item of navItems(); track item.path; let i = $index) {
+        <a
+          #navLink
+          class="nav-link"
+          role="menuitem"
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [tabindex]="focusedNavIndex() === i ? 0 : -1"
+          (focus)="onNavFocus(i)"
+          (click)="closeSidebar()"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path [attr.d]="item.icon" fill="currentColor" />
+          </svg>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <p>Dessra Ventures Ltd</p>
+      <p class="muted-foot">v1.0 · 2026</p>
+    </div>
+  </aside>
+
+  <!-- Backdrop for mobile -->
+  <div class="backdrop" (click)="closeSidebar()"></div>
+
+  <!-- Main area -->
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" (click)="toggleSidebar()" aria-label="Toggle menu">
+        <svg viewBox="0 0 24 24" width="24" height="24">
+          <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" fill="currentColor" />
+        </svg>
+      </button>
+
+      <div class="topbar-title">
+        <h2>Smart Gate, Visitor &amp; Vehicle Management</h2>
+      </div>
+
+      <div class="user-menu">
+        <div class="user-info">
+          <span class="user-name">{{ user()?.fullName }}</span>
+          <span class="user-role">{{ roleLabel() }}</span>
+        </div>
+        <div class="avatar" [title]="user()?.email ?? ''">{{ initials() }}</div>
+        <button
+          class="btn btn-ghost btn-sm logout-btn"
+          (click)="logout()"
+          [disabled]="loggingOut()"
+        >
+          {{ loggingOut() ? '…' : 'Logout' }}
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

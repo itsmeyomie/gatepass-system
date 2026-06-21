@@ -1,0 +1,67 @@
+<div class="page-header">
+  <div>
+    <h1>AI Vehicle Plate Recognition</h1>
+    <p class="subtitle">Capture a vehicle image — Tesseract OCR extracts the plate and retrieves visit history</p>
+  </div>
+</div>
+
+<div class="pr-grid">
+  <!-- Capture / image -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Vehicle Image</span></div>
+
+    <app-image-capture-panel
+      [imageUrl]="imageUrl()"
+      (imageUrlChange)="imageUrl.set($event)"
+      [scanning]="scanning()"
+      [progress]="progress()"
+      placeholder="Upload a photo of the vehicle / number plate"
+      scanLabel="Reading plate…"
+      downloadFileName="vehicle-plate.png"
+      hint="Tip: try one of the seeded plates like KDP 192V on a clear image. OCR runs fully in-browser."
+      (imageCaptured)="onImageCaptured($event)"
+    />
+  </div>
+  <!-- Result -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Recognition Result</span></div>
+
+    @if (scanned()) {
+      <div class="result-plate">
+        <input class="plate-input" [value]="plate()" (change)="applyPlate($event)" />
+        <span class="confidence">OCR confidence: {{ confidence() }}%</span>
+      </div>
+
+      @if (history(); as h) {
+        <div class="history-panel">
+          <div class="history-title">Vehicle recognized — prior visit history</div>
+          <div class="history-stats">
+            <div class="hstat"><span class="hval">{{ h.visitsThisMonth }}</span><span class="hlbl">Visits This Month</span></div>
+            <div class="hstat"><span class="hval">{{ h.visitsThisYear }}</span><span class="hlbl">Visits This Year</span></div>
+          </div>
+          <div class="history-rows">
+            <div class="hrow"><span>Last Visit</span><strong>{{ h.lastVisit ? (h.lastVisit | date: 'mediumDate') : '—' }}</strong></div>
+            <div class="hrow"><span>Company</span><strong>{{ h.company || '—' }}</strong></div>
+            <div class="hrow"><span>Known Driver</span><strong>{{ h.knownDriver || '—' }}</strong></div>
+            <div class="hrow"><span>Vehicle Type</span><strong>{{ h.knownType || '—' }}</strong></div>
+          </div>
+          <button class="btn btn-primary btn-block" (click)="registerVehicle()">Auto-fill &amp; Register Entry</button>
+        </div>
+      } @else {
+        <div class="no-history">
+          <p>No prior records for <strong>{{ plate() }}</strong>. This is a new vehicle.</p>
+          <button class="btn btn-outline btn-block" (click)="registerVehicle()">Register as New Vehicle</button>
+        </div>
+      }
+
+      <details class="raw">
+        <summary>Raw OCR text</summary>
+        <pre>{{ rawText() || '(empty)' }}</pre>
+      </details>
+    } @else if (scanning()) {
+      <p class="empty-state">Processing image with Tesseract OCR…</p>
+    } @else {
+      <p class="empty-state">Upload an image to begin recognition.</p>
+    }
+  </div>
+</div>

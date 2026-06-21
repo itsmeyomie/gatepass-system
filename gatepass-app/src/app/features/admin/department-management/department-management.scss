@@ -1,0 +1,42 @@
+:host { display: block; }
+
+.page-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.add-card .card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.empty-cell {
+  text-align: center;
+  padding: 32px 16px !important;
+  color: var(--color-muted);
+}
+.empty-cell p { margin: 0 0 12px; }
+
+.add-card { margin-bottom: 16px; }
+.form-footer { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; }
+.dept-count { font-size: 0.85rem; font-weight: 600; }
+.code-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--gradient-brand-soft);
+  color: var(--color-purple-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}

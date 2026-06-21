@@ -1,0 +1,99 @@
+<div class="page-header">
+  <div>
+    <h1>Live Plate Captures</h1>
+    <p class="subtitle">
+      Real-time feed from Security Officers on the Android field app
+      @if (isTestMode) {
+        <span class="demo-badge test-badge">E2E test mode — phone syncs to this PC</span>
+      } @else if (isDemoMode()) {
+        <span class="demo-badge">Demo mode — use Firebase for cross-device sync</span>
+      }
+    </p>
+  </div>
+  @if (isDemoMode() && !isTestMode) {
+    <button class="btn btn-outline" type="button" (click)="simulateCapture()">Simulate Capture</button>
+  }
+</div>
+
+@if (loading()) {
+  <p class="empty-state">Connecting to live feed…</p>
+} @else if (captures().length === 0) {
+  <div class="card empty-card">
+    <p class="empty-state">No plate captures yet. Officers can upload from the Android app.</p>
+    @if (isDemoMode() && !isTestMode) {
+      <button class="btn btn-primary" type="button" (click)="simulateCapture()">Simulate a Capture</button>
+    }
+  </div>
+} @else {
+  <div class="capture-grid">
+    @for (capture of captures(); track capture.id) {
+      <button class="capture-card" type="button" (click)="selectCapture(capture)">
+        <div class="thumb-wrap">
+          <img [src]="capture.imageUrl" [alt]="capture.plateNumber ?? 'Plate capture'" loading="lazy" />
+          <span class="status-pill" [attr.data-status]="capture.status">{{ statusLabel(capture.status) }}</span>
+        </div>
+        <div class="capture-meta">
+          <strong>{{ capture.plateNumber || 'Plate pending' }}</strong>
+          <span>{{ capture.capturedByName }}</span>
+          <span class="muted">{{ capture.capturedAt | date: 'medium' }}</span>
+        </div>
+      </button>
+    }
+  </div>
+}
+
+@if (selected(); as capture) {
+  <div class="modal-backdrop" (click)="closeDetail()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Capture Detail</h2>
+        <button class="btn-icon" type="button" (click)="closeDetail()" aria-label="Close">×</button>
+      </div>
+
+      <div class="modal-body">
+        <img class="full-image" [src]="capture.imageUrl" alt="Full plate capture" />
+
+        <div class="detail-rows">
+          <div class="drow"><span>Officer</span><strong>{{ capture.capturedByName }}</strong></div>
+          <div class="drow"><span>Captured</span><strong>{{ capture.capturedAt | date: 'medium' }}</strong></div>
+          <div class="drow"><span>Status</span><strong>{{ statusLabel(capture.status) }}</strong></div>
+          @if (capture.deviceInfo) {
+            <div class="drow"><span>Device</span><strong>{{ capture.deviceInfo }}</strong></div>
+          }
+        </div>
+
+        <div class="plate-edit">
+          <label>Detected plate</label>
+          <input
+            class="plate-input"
+            [value]="detectedPlate()"
+            (change)="applyPlate($event)"
+            placeholder="Run OCR or enter manually"
+          />
+        </div>
+
+        @if (processing()) {
+          <p class="processing">Running web OCR… {{ ocrProgress() }}%</p>
+        } @else {
+          <button class="btn btn-outline btn-block" type="button" (click)="runOcr()">Run Web OCR</button>
+        }
+
+        @if (history(); as h) {
+          <div class="history-panel">
+            <div class="history-title">Vehicle history found</div>
+            <div class="history-rows">
+              <div class="hrow"><span>Company</span><strong>{{ h.company || '—' }}</strong></div>
+              <div class="hrow"><span>Visits (month)</span><strong>{{ h.visitsThisMonth }}</strong></div>
+              <div class="hrow"><span>Known driver</span><strong>{{ h.knownDriver || '—' }}</strong></div>
+            </div>
+          </div>
+        }
+
+        <div class="modal-actions">
+          <button class="btn btn-primary" type="button" (click)="registerVehicle()">Register Vehicle</button>
+          <button class="btn btn-outline" type="button" (click)="markMatched()">Mark Matched</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

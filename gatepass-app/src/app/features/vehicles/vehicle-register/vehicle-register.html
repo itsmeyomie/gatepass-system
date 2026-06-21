@@ -1,0 +1,77 @@
+<div class="page-header">
+  <div>
+    <h1>Register Vehicle</h1>
+    <p class="subtitle">Record vehicle, driver and purpose of visit</p>
+  </div>
+</div>
+
+<form (ngSubmit)="submit()" class="register-grid">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Vehicle &amp; Driver</span></div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>Plate Number *</label>
+        <input name="plateNumber" [(ngModel)]="model.plateNumber" required placeholder="e.g. KDP 192V" />
+      </div>
+      <div class="form-field">
+        <label>Vehicle Type *</label>
+        <select name="type" [(ngModel)]="model.type">
+          @for (t of vehicleTypes; track t) { <option [value]="t">{{ t }}</option> }
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Make</label>
+        <input name="make" [(ngModel)]="model.make" placeholder="e.g. Isuzu" />
+      </div>
+      <div class="form-field">
+        <label>Color</label>
+        <input name="color" [(ngModel)]="model.color" placeholder="e.g. White" />
+      </div>
+      <div class="form-field full">
+        <label>Owner / Company *</label>
+        <input name="ownerOrCompany" [(ngModel)]="model.ownerOrCompany" required placeholder="e.g. ABC Suppliers" />
+      </div>
+      <div class="form-field">
+        <label>Driver Name *</label>
+        <input name="driverName" [(ngModel)]="model.driverName" required placeholder="e.g. John Kamau" />
+      </div>
+      <div class="form-field">
+        <label>Driver Phone</label>
+        <input name="driverPhone" [(ngModel)]="model.driverPhone" placeholder="+254…" />
+      </div>
+      <div class="form-field">
+        <label>Driver ID Number</label>
+        <input name="driverIdNumber" [(ngModel)]="model.driverIdNumber" placeholder="ID / License No." />
+      </div>
+      <div class="form-field full">
+        <label>Purpose of Visit *</label>
+        <input name="purpose" [(ngModel)]="model.purpose" required placeholder="e.g. Delivery" />
+      </div>
+    </div>
+    <div class="form-footer">
+      <button type="submit" class="btn btn-primary">Register Vehicle (Entry)</button>
+    </div>
+  </div>
+
+  <div class="card photo-card">
+    <div class="card-header"><span class="card-title">Vehicle Photo</span></div>
+    <div class="photo-box">
+      @if (photoUrl()) {
+        <img [src]="photoUrl()!" alt="Vehicle" />
+      } @else {
+        <div class="photo-placeholder">
+          <svg viewBox="0 0 24 24" width="48" height="48"><path fill="currentColor" d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
+          <span>No photo</span>
+        </div>
+      }
+    </div>
+    <div class="photo-actions">
+      <label class="btn btn-ghost btn-sm file-btn">
+        Upload Photo<input type="file" accept="image/*" (change)="onFileSelected($event)" hidden />
+      </label>
+      @if (photoUrl()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearPhoto()">Remove</button>
+      }
+    </div>
+  </div>
+</form>

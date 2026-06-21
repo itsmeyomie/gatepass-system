@@ -1,0 +1,86 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 22px;
+  position: relative;
+  overflow: hidden;
+}
+.tile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--color-purple-light);
+}
+.tile-purple { background: var(--gradient-brand); color: #fff; }
+.tile-purple::before { background: transparent; }
+.tile-pink { background: linear-gradient(135deg, var(--color-pink) 0%, var(--color-pink-dark) 100%); color: #fff; }
+.tile-pink::before { background: transparent; }
+
+.tile-value { font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.tile-value.warn { color: var(--status-pending); }
+.tile-value.danger { color: var(--status-rejected); }
+.tile-purple .tile-value, .tile-pink .tile-value { color: #fff; }
+.tile-label {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.tile-purple .tile-label, .tile-pink .tile-label { color: rgba(255, 255, 255, 0.9); }
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rank-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--border-color);
+}
+.rank-list li:last-child { border-bottom: none; }
+.rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gradient-brand-soft);
+  color: var(--color-purple);
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.rank-info { display: flex; flex-direction: column; flex: 1; }
+.rank-name { font-weight: 600; font-size: 0.9rem; }
+.rank-name.plate { font-family: 'Courier New', monospace; letter-spacing: 0.05em; }
+.rank-sub { font-size: 0.78rem; color: var(--text-secondary); }
+.rank-count { font-size: 0.82rem; font-weight: 700; color: var(--color-pink-dark); }
+
+.small-link { font-size: 0.8rem; font-weight: 600; }
+
+.chart-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 900px) {
+  .chart-section { grid-template-columns: 1fr; }
+}

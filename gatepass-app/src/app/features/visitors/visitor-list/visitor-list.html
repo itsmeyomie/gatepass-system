@@ -1,0 +1,62 @@
+<div class="page-header">
+  <div>
+    <h1>Visitors</h1>
+    <p class="subtitle">Registered visitors and their approval status</p>
+  </div>
+  @if (canRegister()) {
+    <a class="btn btn-primary" routerLink="/visitors/register">+ Register Visitor</a>
+  }
+</div>
+
+<div class="card">
+  <div class="toolbar">
+    <div class="filters">
+      @for (s of statuses; track s) {
+        <button class="chip" [class.chip-active]="filter() === s" (click)="setFilter(s)">{{ s }}</button>
+      }
+    </div>
+    <input class="search" type="search" placeholder="Search name, company, ID…" (input)="onSearch($event)" />
+  </div>
+
+  @if (visitors().length) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Visitor</th>
+            <th>ID Number</th>
+            <th>Company</th>
+            <th>Department</th>
+            <th>Person Visited</th>
+            <th>Status</th>
+            <th>Registered</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of visitors(); track v.id) {
+            <tr [routerLink]="['/visitors', v.id]" class="row-link">
+              <td>
+                <div class="cell-main">{{ v.fullName }}</div>
+                <div class="cell-sub">{{ v.purpose }}</div>
+              </td>
+              <td>{{ v.idType }}: {{ v.idNumber }}</td>
+              <td>{{ v.company || '—' }}</td>
+              <td>{{ v.department }}</td>
+              <td>{{ v.personVisited }}</td>
+              <td><app-status-badge [status]="v.status" /></td>
+              <td>{{ v.createdAt | date: 'MMM d, HH:mm' }}</td>
+              <td class="actions-cell">
+                @if (canCheckOut() && v.status === 'Approved') {
+                  <button class="btn btn-ghost btn-sm" (click)="checkOut(v.id, $event)">Check Out</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty-state">No visitors match your filters.</p>
+  }
+</div>

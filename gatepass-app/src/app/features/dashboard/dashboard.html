@@ -1,0 +1,126 @@
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ firstName() }}</h1>
+    <p class="subtitle">
+      {{ user()?.role }} · Real-time gate activity overview
+    </p>
+  </div>
+  @if (canRegisterVisitor()) {
+    <a class="btn btn-primary" routerLink="/visitors/register">+ Register Visitor</a>
+  } @else if (canManageDepartments()) {
+    <a class="btn btn-primary" routerLink="/admin/departments">Manage Departments</a>
+  }
+</div>
+
+<!-- Stat tiles (BRD §7) -->
+<div class="tiles">
+  <div class="tile tile-purple">
+    <div class="tile-value">{{ stats().visitorsInside }}</div>
+    <div class="tile-label">Visitors Inside</div>
+  </div>
+  <div class="tile tile-pink">
+    <div class="tile-value">{{ stats().vehiclesInside }}</div>
+    <div class="tile-label">Vehicles Inside</div>
+  </div>
+  <div class="tile">
+    <div class="tile-value">{{ stats().visitorsToday }}</div>
+    <div class="tile-label">Visitors Today</div>
+  </div>
+  <div class="tile">
+    <div class="tile-value">{{ stats().vehiclesToday }}</div>
+    <div class="tile-label">Vehicles Today</div>
+  </div>
+  <div class="tile">
+    <div class="tile-value warn">{{ stats().pendingApprovals }}</div>
+    <div class="tile-label">Pending Approvals</div>
+  </div>
+  <div class="tile">
+    <div class="tile-value danger">{{ stats().rejectedRequests }}</div>
+    <div class="tile-label">Rejected Requests</div>
+  </div>
+</div>
+
+@if (canManageGatePasses()) {
+  <app-company-car-mileage />
+}
+
+@if (canViewReports()) {
+  <div class="chart-section">
+    <div class="card">
+      <div class="card-header"><span class="card-title">14-Day Visitor Trend</span></div>
+      <app-line-chart [labels]="trendData().trendLabels" [values]="trendData().visitorTrend" title="Visitors" />
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Department Visits (This Month)</span></div>
+      <app-bar-chart [labels]="deptChart().labels" [values]="deptChart().values" title="Visits" />
+    </div>
+  </div>
+}
+
+<!-- Frequent lists (BRD §7) -->
+<div class="panels">
+  @if (canViewVisitors()) {
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Frequent Visitors</span>
+      </div>
+      @if (frequentVisitors().length) {
+        <ul class="rank-list">
+          @for (v of frequentVisitors(); track v.name; let i = $index) {
+            <li>
+              <span class="rank">{{ i + 1 }}</span>
+              <div class="rank-info">
+                <span class="rank-name">{{ v.name }}</span>
+                <span class="rank-sub">{{ v.company || '—' }}</span>
+              </div>
+              <span class="rank-count">{{ v.visits }} visits</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty-state">No visitor data yet.</p>
+      }
+    </div>
+  }
+
+  @if (canViewVehicles()) {
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Frequent Vehicles</span>
+      </div>
+      <ul class="rank-list">
+        @for (v of frequentVehicles(); track v.plateNumber; let i = $index) {
+          <li>
+            <span class="rank">{{ i + 1 }}</span>
+            <div class="rank-info">
+              <span class="rank-name plate">{{ v.plateNumber }}</span>
+              <span class="rank-sub">{{ v.company || '—' }}</span>
+            </div>
+            <span class="rank-count">{{ v.visits }} visits</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (canViewReports()) {
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Top Vehicle Frequency</span>
+        <a class="muted small-link" routerLink="/reports">View reports →</a>
+      </div>
+      <ul class="rank-list">
+        @for (v of vehicleFrequency; track v.plateNumber; let i = $index) {
+          <li>
+            <span class="rank">{{ i + 1 }}</span>
+            <div class="rank-info">
+              <span class="rank-name plate">{{ v.plateNumber }}</span>
+              <span class="rank-sub">{{ v.company || '—' }}</span>
+            </div>
+            <span class="rank-count">{{ v.visits }} visits</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</div>

@@ -1,0 +1,109 @@
+<section class="hero">
+  <div class="hero-inner">
+    <img src="/assets/dessra-logo.png" alt="Dessra Ventures" class="hero-logo" />
+    <div>
+      <h1>Resource Center</h1>
+      <p class="subtitle">
+        Mobile apps, downloads, and guides for the Dessra Smart Gate System.
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="resource-grid">
+  <article class="card download-card">
+    <div class="download-head">
+      <div class="app-icon">
+        <img src="/assets/dessra-logo.png" alt="" class="app-icon-img" />
+      </div>
+      <div class="download-meta">
+        <h2>Dessra Gate Pass Android App</h2>
+        <div class="meta-tags">
+          <span class="tag">Android</span>
+          <span class="tag tag-debug">Debug build</span>
+        </div>
+        <p class="meta-line muted">
+          Version {{ apkVersion }} · {{ apkFileSize }}
+        </p>
+      </div>
+    </div>
+
+    <p class="download-desc">
+      Field app for security officers (plate capture at the gate) and department officers
+      (approval requests on the go). Syncs with the web console for real-time gate operations.
+    </p>
+
+    <a
+      class="btn btn-primary btn-block download-btn"
+      [href]="apkUrl"
+      [download]="apkFileName"
+    >
+      Download APK
+    </a>
+
+    <div class="accordion">
+      <button
+        type="button"
+        class="accordion-trigger"
+        (click)="toggleInstall()"
+        [attr.aria-expanded]="installOpen()"
+      >
+        <span>Installation instructions</span>
+        <span class="accordion-chevron" [class.open]="installOpen()">›</span>
+      </button>
+      @if (installOpen()) {
+        <ol class="accordion-panel">
+          <li>
+            On your Android device, open <strong>Settings → Security</strong> (or
+            <strong>Apps → Special access</strong>) and allow installs from unknown sources
+            for your browser or file manager.
+          </li>
+          <li>
+            Download the APK using the button above, then open the file from your
+            notifications or Downloads folder and tap <strong>Install</strong>.
+          </li>
+          <li>
+            Launch <strong>Dessra Gate Pass</strong> and sign in with your work email and
+            password provided by IT.
+            @if (isDemoMode()) {
+              In demo mode, use password <strong>demo123</strong> with any seeded demo account
+              (Security Officer, Department Officer, Security Supervisor, IT Administrator, or
+              Management) — same credentials as the web login quick-pick chips.
+            }
+          </li>
+        </ol>
+      }
+    </div>
+  </article>
+
+  <aside class="side-stack">
+    <div class="card secondary-card">
+      <h3>Documentation</h3>
+      <p class="muted">
+        Placeholder links for onboarding materials. Full guides will be published here.
+      </p>
+      <ul class="link-list">
+        <li>
+          <span class="link-label">Project README</span>
+          <span class="badge badge-neutral">Coming soon</span>
+        </li>
+        <li>
+          <span class="link-label">User guide (Security Officer)</span>
+          <span class="badge badge-neutral">Coming soon</span>
+        </li>
+        <li>
+          <span class="link-label">User guide (Department Officer)</span>
+          <span class="badge badge-neutral">Coming soon</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card note-card">
+      <h3>Need help?</h3>
+      <p class="muted">
+        Contact your IT Administrator for production APK builds, device provisioning, or
+        account access issues.
+      </p>
+    </div>
+  </aside>
+</div>

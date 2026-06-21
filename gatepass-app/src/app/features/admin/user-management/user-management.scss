@@ -1,0 +1,21 @@
+:host { display: block; }
+
+.add-card { margin-bottom: 16px; }
+.form-footer { margin-top: 16px; display: flex; justify-content: flex-end; }
+.hint { font-size: 0.78rem; margin-top: 12px; }
+.hint code {
+  background: var(--bg-muted);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+.user-count { font-size: 0.85rem; font-weight: 600; }
+.role-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--gradient-brand-soft);
+  color: var(--color-purple-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+}

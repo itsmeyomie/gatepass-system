@@ -1,0 +1,86 @@
+<div class="page-header">
+  <div>
+    <h1>System Configuration</h1>
+    <p class="subtitle">Global settings for the smart gate platform (IT Administrator)</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" (click)="reset()">Reset Defaults</button>
+    <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : 'Save Changes' }}
+    </button>
+  </div>
+</div>
+
+@if (isDemoMode) {
+  <div class="info-banner">
+    <strong>Demo mode</strong> — settings are stored in-memory only. Connect Firebase to persist
+    configuration to Firestore <code>settings/global</code>.
+  </div>
+}
+
+<div class="config-grid">
+  <div class="card">
+    <div class="card-header"><span class="card-title">General</span></div>
+    <div class="form-grid single-col">
+      <div class="form-field">
+        <label>Site Name</label>
+        <input name="siteName" [(ngModel)]="settings.siteName" />
+      </div>
+      <div class="form-field">
+        <label>Visitor Badge Prefix</label>
+        <input name="badgePrefix" [(ngModel)]="settings.badgePrefix" placeholder="VB" />
+      </div>
+      <div class="form-field">
+        <label>Gate Pass Prefix</label>
+        <input name="gatePassPrefix" [(ngModel)]="settings.gatePassPrefix" placeholder="GP" />
+      </div>
+      <div class="form-field">
+        <label>Session Timeout (minutes)</label>
+        <input name="sessionTimeout" type="number" min="30" max="1440" [(ngModel)]="settings.sessionTimeoutMinutes" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Security &amp; Gate Operations</span></div>
+    <div class="toggle-list">
+      <label class="toggle-row">
+        <div>
+          <span class="toggle-label">Require visitor photograph</span>
+          <span class="toggle-desc">Mandatory photo capture during visitor registration</span>
+        </div>
+        <input type="checkbox" name="requirePhoto" [(ngModel)]="settings.requireVisitorPhoto" />
+      </label>
+      <label class="toggle-row">
+        <div>
+          <span class="toggle-label">Auto-approve known suppliers</span>
+          <span class="toggle-desc">Skip approval for repeat supplier visits</span>
+        </div>
+        <input type="checkbox" name="autoApprove" [(ngModel)]="settings.autoApproveKnownSuppliers" />
+      </label>
+      <label class="toggle-row">
+        <div>
+          <span class="toggle-label">Notify security on approval</span>
+          <span class="toggle-desc">Alert gate staff when a visitor is approved</span>
+        </div>
+        <input type="checkbox" name="notifyApproval" [(ngModel)]="settings.notifyOnApproval" />
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">AI / OCR Settings</span></div>
+    <div class="form-field">
+      <label>OCR Confidence Threshold (%)</label>
+      <input
+        type="range"
+        min="30"
+        max="95"
+        name="ocrThreshold"
+        [(ngModel)]="settings.ocrConfidenceThreshold"
+      />
+      <span class="range-val">{{ settings.ocrConfidenceThreshold }}%</span>
+      <p class="field-hint muted">Plates below this confidence will prompt manual verification.</p>
+    </div>
+  </div>
+</div>

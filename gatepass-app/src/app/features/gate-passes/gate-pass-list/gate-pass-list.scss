@@ -1,0 +1,100 @@
+:host { display: block; }
+.add-card { margin-bottom: 16px; }
+.form-footer { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; }
+.checkbox-field label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.checkbox-field input { width: auto; }
+.field-hint { margin: 6px 0 0; font-size: 0.78rem; color: var(--color-purple); font-weight: 600; }
+.span-2 { grid-column: span 2; }
+.tab-row { margin-bottom: 18px; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  padding: 16px;
+}
+.modal {
+  width: min(480px, 100%);
+  margin: 0;
+}
+.modal-copy { margin: 0 0 16px; font-size: 0.9rem; }
+
+.mileage-block { margin-top: 10px; }
+.mileage-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+.mileage-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px 12px;
+  align-items: center;
+  background: var(--bg-muted);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-top: 6px;
+  font-size: 0.84rem;
+}
+.mileage-row.mileage-exit { border-left: 3px solid var(--color-pink, #e91e8c); }
+.mileage-event { font-weight: 700; color: var(--color-purple); min-width: 42px; }
+.mileage-time { font-size: 0.74rem; color: var(--text-secondary); grid-column: 3; }
+.mileage-trip { grid-column: 1 / -1; font-size: 0.78rem; color: var(--color-purple-dark); font-weight: 600; }
+.mileage-pending { margin: 8px 0 0; font-size: 0.78rem; color: var(--color-pink, #e91e8c); font-weight: 600; }
+.mileage-photo {
+  grid-column: 1 / -1;
+  max-width: 120px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  margin-top: 4px;
+}
+
+@media (max-width: 720px) {
+  .span-2 { grid-column: span 1; }
+}
+
+.pass-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+.pass-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.pass-no { display: block; font-family: 'Courier New', monospace; font-weight: 800; font-size: 1.05rem; color: var(--color-purple); }
+.pass-type { font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; }
+
+.prow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.85rem;
+}
+.prow:last-child { border-bottom: none; }
+.prow span { color: var(--text-secondary); }
+
+.assets { margin-top: 10px; }
+.assets-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); font-weight: 700; }
+.asset-item {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-muted);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-top: 6px;
+  font-size: 0.84rem;
+}
+.asset-meta { font-size: 0.74rem; color: var(--text-secondary); }
+
+.pass-actions { display: flex; gap: 8px; margin-top: 14px; }
+.pass-actions .btn { flex: 1; }

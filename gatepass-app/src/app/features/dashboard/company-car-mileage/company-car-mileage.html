@@ -1,0 +1,129 @@
+<div class="mileage-panel card">
+  <div class="card-header panel-head">
+    <div>
+      <span class="card-title">Company Car Mileage</span>
+      <p class="panel-sub muted">Capture entry &amp; exit readings with a dashboard photo</p>
+    </div>
+    <a class="muted small-link" routerLink="/gate-passes">All gate passes →</a>
+  </div>
+
+  <div class="form-grid mileage-grid">
+    <div class="form-field span-2">
+      <label>Company Car</label>
+      <select [ngModel]="selectedCarId()" (ngModelChange)="selectedCarId.set($event); onCarChange()">
+        <option value="">Select company car</option>
+        @for (c of companyCars(); track c.id) {
+          <option [value]="c.id">
+            {{ c.plateNumber }} — {{ c.make }} {{ c.model ?? '' }}
+          </option>
+        }
+      </select>
+    </div>
+
+    @if (selectedCar(); as car) {
+      <div class="stat-strip span-2">
+        <div class="stat-box">
+          <span class="stat-label">Previous reading</span>
+          <strong>{{ lastReading() | number: '1.0-1' }} km</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Cumulative trips</span>
+          <strong>{{ cumulativeKm() | number: '1.0-1' }} km</strong>
+        </div>
+        @if (pendingEntryKm(); as entryKm) {
+          <div class="stat-box stat-pending">
+            <span class="stat-label">Entry reading (open)</span>
+            <strong>{{ entryKm | number: '1.0-1' }} km</strong>
+          </div>
+        }
+      </div>
+
+      <div class="form-field span-2">
+        <label>Event</label>
+        <div class="event-chips">
+          <button
+            type="button"
+            class="chip"
+            [class.chip-active]="eventType() === mileageEvent.Entry"
+            [disabled]="!!awaitingExitPass()"
+            (click)="setEvent(mileageEvent.Entry)"
+          >
+            Entry
+          </button>
+          <button
+            type="button"
+            class="chip"
+            [class.chip-active]="eventType() === mileageEvent.Exit"
+            [disabled]="!awaitingExitPass()"
+            (click)="setEvent(mileageEvent.Exit)"
+          >
+            Exit
+          </button>
+        </div>
+        @if (awaitingExitPass(); as pass) {
+          <p class="field-hint">Pass {{ pass.passNumber }} is inside — record exit when leaving.</p>
+        }
+      </div>
+
+      @if (eventType() === mileageEvent.Entry) {
+        <div class="form-field">
+          <label>Driver Name</label>
+          <input [ngModel]="driverName()" (ngModelChange)="driverName.set($event)" placeholder="Who is driving" />
+        </div>
+        <div class="form-field">
+          <label>Destination</label>
+          <input [ngModel]="destination()" (ngModelChange)="destination.set($event)" placeholder="Optional" />
+        </div>
+      }
+
+      <div class="photo-block span-2">
+        <label class="section-label">Dashboard Photo</label>
+        <app-image-capture-panel
+          [imageUrl]="photoUrl()"
+          (imageUrlChange)="photoUrl.set($event)"
+          [scanning]="scanning()"
+          [progress]="scanProgress()"
+          placeholder="Upload a photo of the odometer dashboard"
+          scanLabel="Reading odometer…"
+          downloadFileName="odometer-dashboard.png"
+          [hint]="ocrHint()"
+          (imageCaptured)="onImageCaptured($event)"
+        />
+      </div>
+
+      <div class="form-field">
+        <label>Current Odometer (km)</label>
+        <input
+          type="number"
+          min="0"
+          step="0.1"
+          [ngModel]="currentKm()"
+          (ngModelChange)="currentKm.set($event === '' || $event == null ? null : +$event)"
+          placeholder="Reading from dashboard"
+        />
+      </div>
+
+      @if (eventType() === mileageEvent.Exit && pendingEntryKm() != null && currentKm() != null) {
+        <div class="form-field trip-preview">
+          <label>Trip distance</label>
+          <strong class="trip-value">
+            {{ (currentKm()! - pendingEntryKm()!) | number: '1.0-1' }} km
+          </strong>
+        </div>
+      }
+
+      <div class="form-field span-2 form-actions">
+        <button
+          class="btn btn-primary"
+          type="button"
+          [disabled]="submitting()"
+          (click)="submit()"
+        >
+          {{ eventType() === mileageEvent.Entry ? 'Record Entry' : 'Record Exit' }}
+        </button>
+      </div>
+    } @else {
+      <p class="empty-hint span-2 muted">Select a company car to log mileage at the gate.</p>
+    }
+  </div>
+</div>

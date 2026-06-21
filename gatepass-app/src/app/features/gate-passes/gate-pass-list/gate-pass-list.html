@@ -1,0 +1,421 @@
+<div class="page-header">
+
+  <div>
+
+    <h1>Gate Passes</h1>
+
+    <p class="subtitle">Issue passes for visitors, employees, company cars, and assets</p>
+
+  </div>
+
+  @if (canManage()) {
+
+    <button class="btn btn-primary" (click)="toggleForm()">{{ showForm() ? 'Close' : '+ Issue Pass' }}</button>
+
+  }
+
+</div>
+
+
+
+@if (showForm()) {
+
+  <div class="card add-card">
+
+    <div class="card-header"><span class="card-title">Issue Gate Pass</span></div>
+
+    <div class="form-grid">
+
+      <div class="form-field">
+
+        <label>Pass For</label>
+
+        <select name="type" [(ngModel)]="model.type" (ngModelChange)="onPassTypeChange()">
+
+          @for (t of issueTypes; track t) {
+
+            <option [value]="t">{{ t }}</option>
+
+          }
+
+        </select>
+
+      </div>
+
+      <div class="form-field"><label>Authorized By</label><input name="auth" [(ngModel)]="model.authorizedBy" /></div>
+
+
+
+      @if (model.type === gatePassType.Visitor) {
+
+        <div class="form-field span-2">
+
+          <label>Select Visitor</label>
+
+          <select name="visitor" [(ngModel)]="model.visitorId" (ngModelChange)="onVisitorSelect()">
+
+            <option value="">Select visitor or enter manually below</option>
+
+            @for (v of visitors(); track v.id) {
+
+              <option [value]="v.id">{{ v.fullName }} — {{ v.department }} ({{ v.status }})</option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="form-field"><label>Visitor Name</label><input name="holder" [(ngModel)]="model.holderName" /></div>
+
+        <div class="form-field">
+
+          <label>Department</label>
+
+          <select name="dept" [(ngModel)]="model.department">
+
+            <option value="" disabled selected>Select department</option>
+
+            @for (d of departments(); track d) {
+
+              <option [value]="d">{{ d }}</option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="form-field span-2"><label>Destination</label><input name="dest" [(ngModel)]="model.destination" placeholder="Optional" /></div>
+
+      }
+
+
+
+      @if (model.type === gatePassType.Employee) {
+
+        <div class="form-field span-2">
+
+          <label>Employee</label>
+
+          <select name="employee" [(ngModel)]="model.employeeId" (ngModelChange)="onEmployeeSelect()">
+
+            <option value="" disabled selected>Select employee</option>
+
+            @for (e of employees(); track e.id) {
+
+              <option [value]="e.id">{{ e.name }} — {{ e.department }}</option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="form-field"><label>Department</label><input name="dept" [(ngModel)]="model.department" readonly /></div>
+
+        <div class="form-field span-2"><label>Destination / Purpose</label><input name="dest" [(ngModel)]="model.destination" placeholder="Where they are going" /></div>
+
+      }
+
+
+
+      @if (model.type === gatePassType.CompanyCar) {
+
+        <div class="form-field span-2">
+
+          <label>Company Car</label>
+
+          <select name="car" [(ngModel)]="model.companyCarId" (ngModelChange)="onCompanyCarSelect()">
+
+            <option value="" disabled selected>Select company car</option>
+
+            @for (c of companyCars(); track c.id) {
+
+              <option [value]="c.id">{{ c.plateNumber }} — {{ c.make }} {{ c.model ?? '' }} ({{ c.department ?? 'Fleet' }})</option>
+
+            }
+
+          </select>
+
+          @if (selectedFleetHint()) {
+
+            <p class="field-hint">{{ selectedFleetHint() }}</p>
+
+          }
+
+        </div>
+
+        <div class="form-field"><label>Plate Number</label><input name="plate" [(ngModel)]="model.plateNumber" readonly /></div>
+
+        <div class="form-field"><label>Driver Name</label><input name="driver" [(ngModel)]="model.driverName" /></div>
+
+        <div class="form-field">
+
+          <label>Entry Odometer (km)</label>
+
+          <input name="entryKm" type="number" min="0" step="0.1" [(ngModel)]="model.entryMileage" placeholder="Reading at gate entry" />
+
+        </div>
+
+        <div class="form-field span-2"><label>Destination</label><input name="dest" [(ngModel)]="model.destination" placeholder="Trip destination" /></div>
+
+      }
+
+
+
+      @if (model.type === gatePassType.Asset) {
+
+        <div class="form-field"><label>Holder Name</label><input name="holder" [(ngModel)]="model.holderName" /></div>
+
+        <div class="form-field">
+
+          <label>Department</label>
+
+          <select name="dept" [(ngModel)]="model.department">
+
+            <option value="">Select department</option>
+
+            @for (d of departments(); track d) {
+
+              <option [value]="d">{{ d }}</option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="form-field"><label>Asset Name</label><input name="an" [(ngModel)]="model.assetName" placeholder="e.g. Dell Latitude 5440" /></div>
+
+        <div class="form-field">
+
+          <label>Category</label>
+
+          <select name="ac" [(ngModel)]="model.assetCategory">
+
+            @for (c of assetCategories; track c) { <option [value]="c">{{ c }}</option> }
+
+          </select>
+
+        </div>
+
+        <div class="form-field"><label>Serial Number</label><input name="as" [(ngModel)]="model.assetSerial" /></div>
+
+        <div class="form-field checkbox-field">
+
+          <label><input type="checkbox" name="co" [(ngModel)]="model.companyOwned" /> Company-owned asset</label>
+
+        </div>
+
+      }
+
+    </div>
+
+    <div class="form-footer"><button class="btn btn-primary" (click)="create()">Issue Pass</button></div>
+
+  </div>
+
+}
+
+
+
+@if (exitMileagePassId(); as passId) {
+
+  <div class="modal-backdrop" (click)="cancelExitMileage()">
+
+    <div class="modal card" (click)="$event.stopPropagation()">
+
+      <div class="card-header"><span class="card-title">Record Exit Mileage</span></div>
+
+      <p class="modal-copy muted">Enter the odometer reading when the company car exits the gate.</p>
+      @if (exitPassEntryKm(); as entryKm) {
+        <p class="field-hint">Entry reading: {{ entryKm | number: '1.0-1' }} km</p>
+      }
+      <div class="form-field">
+        <label>Dashboard Photo</label>
+        <app-image-capture-panel
+          [imageUrl]="exitPhotoUrl()"
+          (imageUrlChange)="exitPhotoUrl.set($event)"
+          placeholder="Upload a photo of the odometer dashboard"
+          downloadFileName="odometer-exit.png"
+          (imageCaptured)="onExitPhotoCaptured($event)"
+        />
+      </div>
+      <div class="form-field">
+
+        <label>Exit Odometer (km)</label>
+
+        <input type="number" min="0" step="0.1" [(ngModel)]="exitMileageKm" />
+
+      </div>
+
+      <div class="form-footer">
+
+        <button class="btn btn-outline" type="button" (click)="cancelExitMileage()">Cancel</button>
+
+        <button class="btn btn-primary" type="button" (click)="confirmExitMileage()">Save &amp; Close Pass</button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}
+
+
+
+<div class="filters tab-row">
+
+  @for (t of tabs; track t) {
+
+    <button class="chip" [class.chip-active]="tab() === t" (click)="setTab(t)">{{ t }}</button>
+
+  }
+
+</div>
+
+
+
+@if (passes().length) {
+
+  <div class="pass-grid">
+
+    @for (p of passes(); track p.id) {
+
+      <div class="card pass-card">
+
+        <div class="pass-top">
+
+          <div>
+
+            <span class="pass-no">{{ p.passNumber }}</span>
+
+            <span class="pass-type">{{ p.type }} Pass</span>
+
+          </div>
+
+          <app-status-badge [status]="p.status" />
+
+        </div>
+
+        <div class="pass-body">
+
+          <div class="prow"><span>Holder</span><strong>{{ p.holderName }}</strong></div>
+
+          @if (p.plateNumber) { <div class="prow"><span>Plate</span><strong>{{ p.plateNumber }}</strong></div> }
+
+          @if (p.driverName) { <div class="prow"><span>Driver</span><strong>{{ p.driverName }}</strong></div> }
+
+          @if (p.department) { <div class="prow"><span>Department</span><strong>{{ p.department }}</strong></div> }
+
+          @if (p.type === gatePassType.CompanyCar && p.referenceId) {
+            <div class="prow"><span>Cumulative trips</span><strong>{{ cumulativeKmForPass(p) | number: '1.0-1' }} km</strong></div>
+          }
+          @if (p.destination) { <div class="prow"><span>Destination</span><strong>{{ p.destination }}</strong></div> }
+
+          <div class="prow"><span>Authorized By</span><strong>{{ p.authorizedBy }}</strong></div>
+          <div class="prow"><span>Issued</span><strong>{{ p.issuedAt | date: 'MMM d, HH:mm' }}</strong></div>
+
+
+
+          @if (p.mileageLogs?.length) {
+
+            <div class="mileage-block">
+
+              <span class="mileage-label">Mileage Log</span>
+
+              @for (log of sortedMileageLogs(p); track log.id) {
+
+                <div class="mileage-row" [class.mileage-exit]="log.event === mileageEvent.Exit">
+
+                  <span class="mileage-event">{{ log.event }}</span>
+
+                  <span>{{ log.odometerKm | number: '1.0-1' }} km</span>
+
+                  <span class="mileage-time">{{ log.recordedAt | date: 'MMM d, HH:mm' }}</span>
+
+                  @if (log.tripKm != null) {
+
+                    <span class="mileage-trip">Trip: {{ log.tripKm | number: '1.0-1' }} km</span>
+
+                  }
+
+                  @if (log.photoDataUrl) {
+                    <img class="mileage-photo" [src]="log.photoDataUrl" alt="Odometer photo" />
+                  }
+
+                </div>
+
+              }
+
+              @if (isAwaitingExit(p)) {
+
+                <p class="mileage-pending">Awaiting exit mileage</p>
+
+              }
+
+            </div>
+
+          }
+
+
+
+          @if (p.assets?.length) {
+
+            <div class="assets">
+
+              <span class="assets-label">Assets</span>
+
+              @for (a of p.assets; track a.id) {
+
+                <div class="asset-item">
+
+                  <span>{{ a.name }} <em>({{ a.category }})</em></span>
+
+                  <span class="asset-meta">{{ a.serialNumber || 'No S/N' }} · {{ a.companyOwned ? 'Company' : 'Personal' }}</span>
+
+                </div>
+
+              }
+
+            </div>
+
+          }
+
+        </div>
+
+        @if (canManage() && p.status === 'Active') {
+
+          <div class="pass-actions">
+
+            @if (isAwaitingExit(p)) {
+
+              <button class="btn btn-primary btn-sm" (click)="openExitMileage(p)">Record Exit Mileage</button>
+
+            } @else if (p.type !== gatePassType.CompanyCar) {
+
+              <button class="btn btn-ghost btn-sm" (click)="markReturned(p.id)">Mark Returned</button>
+
+            }
+
+            <button class="btn btn-danger btn-sm" (click)="revoke(p.id)">Revoke</button>
+
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+  </div>
+
+} @else {
+
+  <div class="card"><p class="empty-state">No gate passes found.</p></div>
+
+}
+
+

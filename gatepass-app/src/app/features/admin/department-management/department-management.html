@@ -1,0 +1,78 @@
+<div class="page-header">
+  <div>
+    <h1>Department Management</h1>
+    <p class="subtitle">Create, update, and delete departments used for visitor approval routing</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" type="button" (click)="openCreateForm()">
+      + Create Department
+    </button>
+  </div>
+</div>
+
+@if (showForm()) {
+  <div id="dept-create-form" class="card add-card">
+    <div class="card-header">
+      <span class="card-title">New Department</span>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="toggleForm()">Close</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-field"><label>Department Name</label><input [(ngModel)]="newDept.name" placeholder="e.g. Procurement" /></div>
+      <div class="form-field"><label>Code</label><input [(ngModel)]="newDept.code" placeholder="e.g. PROC" maxlength="6" /></div>
+    </div>
+    <div class="form-footer"><button class="btn btn-primary" type="button" (click)="addDept()">Create Department</button></div>
+  </div>
+}
+
+@if (editing(); as dept) {
+  <div class="card add-card edit-card">
+    <div class="card-header"><span class="card-title">Edit Department — {{ dept.name }}</span></div>
+    <div class="form-grid">
+      <div class="form-field"><label>Department Name</label><input [(ngModel)]="dept.name" /></div>
+      <div class="form-field"><label>Code</label><input [(ngModel)]="dept.code" maxlength="6" /></div>
+    </div>
+    <div class="form-footer">
+      <button class="btn btn-primary" type="button" (click)="saveEdit()">Save Changes</button>
+      <button class="btn btn-outline" type="button" (click)="cancelEdit()">Cancel</button>
+    </div>
+  </div>
+}
+
+<div class="card">
+  <div class="toolbar">
+    <input class="search" type="search" placeholder="Search departments…" (input)="onSearch($event)" />
+    <div class="toolbar-actions">
+      <span class="dept-count muted">{{ filteredDepartments().length }} departments</span>
+      <button class="btn btn-primary" type="button" (click)="openCreateForm()">+ Create Department</button>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr><th>Name</th><th>Code</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        @for (d of filteredDepartments(); track d.id) {
+          <tr>
+            <td><strong>{{ d.name }}</strong></td>
+            <td><span class="code-pill">{{ d.code }}</span></td>
+            <td><app-status-badge [status]="d.active ? 'Active' : 'Revoked'" /></td>
+            <td>{{ d.createdAt | date: 'mediumDate' }}</td>
+            <td class="actions-cell">
+              <button class="btn btn-ghost btn-sm" type="button" (click)="startEdit(d)">Edit</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="toggleActive(d)">{{ d.active ? 'Deactivate' : 'Activate' }}</button>
+              <button class="btn btn-ghost btn-sm danger-text" type="button" (click)="deleteDept(d)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty-cell">
+              <p>No departments yet.</p>
+              <button class="btn btn-primary btn-sm" type="button" (click)="openCreateForm()">+ Create Department</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

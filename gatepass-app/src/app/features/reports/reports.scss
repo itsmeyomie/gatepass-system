@@ -1,0 +1,57 @@
+:host { display: block; }
+.header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.header-brand { display: flex; align-items: center; gap: 16px; }
+.report-logo { height: 56px; width: auto; object-fit: contain; background: transparent; }
+.tab-row { margin-bottom: 18px; }
+
+.range-card { margin-bottom: 16px; }
+.range-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.crystal-note { margin: 12px 0 0; font-size: 0.85rem; }
+
+.report-preview { margin-bottom: 18px; }
+.preview-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); }
+.preview-logo { height: 48px; }
+.preview-header h2 { margin: 0; font-size: 1.25rem; }
+
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.inner-card { padding: 16px; }
+.inner-card h3 { margin: 0 0 12px; font-size: 0.95rem; }
+
+.catalog-card h3 { margin: 0 0 12px; }
+.active-row { background: rgba(124, 58, 237, 0.06); }
+.link-btn { background: none; border: none; color: var(--brand-purple); font-weight: 600; cursor: pointer; padding: 0; }
+code { font-size: 0.8rem; background: var(--bg-muted); padding: 2px 6px; border-radius: 4px; }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+}
+.tile-brand { background: var(--gradient-brand); color: #fff; }
+.tv { font-size: 2rem; font-weight: 800; line-height: 1; }
+.tv.warn { color: var(--status-pending); }
+.tv.ok { color: var(--status-approved); }
+.tv.danger { color: var(--status-rejected); }
+.tile-brand .tv { color: #fff; }
+.tl { margin-top: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+.tile-brand .tl { color: rgba(255,255,255,0.9); }
+
+.report-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.report-note { color: var(--text-secondary); font-size: 0.85rem; }
+
+@media (max-width: 860px) {
+  .report-cols { grid-template-columns: 1fr; }
+  .chart-grid { grid-template-columns: 1fr; }
+}

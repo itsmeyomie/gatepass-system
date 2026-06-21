@@ -1,0 +1,85 @@
+@if (visitor(); as v) {
+  <div class="page-header no-print">
+    <div>
+      <button class="btn btn-ghost btn-sm" (click)="back()">← Back</button>
+      <h1>{{ v.fullName }}</h1>
+      <p class="subtitle">Visitor record · Badge {{ v.badgeNumber }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="printBadge()">Print Badge</button>
+      @if (canCheckOut() && v.status === 'Approved') {
+        <button class="btn btn-primary" (click)="checkOut()">Check Out</button>
+      }
+    </div>
+  </div>
+
+  <div class="detail-grid no-print">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Details</span><app-status-badge [status]="v.status" /></div>
+      <div class="detail-rows">
+        <div class="drow"><span>ID</span><strong>{{ v.idType }}: {{ v.idNumber }}</strong></div>
+        <div class="drow"><span>Company</span><strong>{{ v.company || '—' }}</strong></div>
+        <div class="drow"><span>Phone</span><strong>{{ v.phone || '—' }}</strong></div>
+        <div class="drow"><span>Email</span><strong>{{ v.email || '—' }}</strong></div>
+        <div class="drow"><span>Purpose</span><strong>{{ v.purpose }}</strong></div>
+        <div class="drow"><span>Department</span><strong>{{ v.department }}</strong></div>
+        <div class="drow"><span>Person Visited</span><strong>{{ v.personVisited }}</strong></div>
+        <div class="drow"><span>Vehicle</span><strong>{{ v.vehiclePlate || '—' }}</strong></div>
+        <div class="drow"><span>Registered By</span><strong>{{ v.registeredBy }}</strong></div>
+        <div class="drow"><span>Check-in</span><strong>{{ v.checkInTime ? (v.checkInTime | date: 'medium') : '—' }}</strong></div>
+        <div class="drow"><span>Check-out</span><strong>{{ v.checkOutTime ? (v.checkOutTime | date: 'medium') : '—' }}</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Photo</span></div>
+      <div class="photo-frame">
+        @if (v.photoUrl) {
+          <img [src]="v.photoUrl" alt="Visitor" />
+        } @else {
+          <div class="no-photo">No photo on file</div>
+        }
+      </div>
+
+      @if (approval(); as a) {
+        <div class="approval-block">
+          <h4>Approval</h4>
+          <div class="drow"><span>Decision</span><app-status-badge [status]="a.decision" /></div>
+          <div class="drow"><span>Officer</span><strong>{{ a.approvingOfficer || 'Pending' }}</strong></div>
+          <div class="drow"><span>Time</span><strong>{{ a.decisionTime ? (a.decisionTime | date: 'short') : '—' }}</strong></div>
+          @if (a.remarks) { <div class="drow"><span>Remarks</span><strong>{{ a.remarks }}</strong></div> }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Printable badge (BRD §5.1 — Print visitor badge) -->
+  <div class="badge-print">
+    <div class="vbadge">
+      <div class="vbadge-head">
+        <div class="vbadge-mark">D</div>
+        <div>
+          <div class="vbadge-org">DESSRA VENTURES LIMITED</div>
+          <div class="vbadge-sub">VISITOR PASS</div>
+        </div>
+      </div>
+      <div class="vbadge-body">
+        <div class="vbadge-photo">
+          @if (v.photoUrl) { <img [src]="v.photoUrl" alt="Visitor" /> } @else { <span>PHOTO</span> }
+        </div>
+        <div class="vbadge-info">
+          <div class="vbadge-name">{{ v.fullName }}</div>
+          <div class="vbadge-line">{{ v.company || 'Individual' }}</div>
+          <div class="vbadge-line"><b>To see:</b> {{ v.personVisited }}</div>
+          <div class="vbadge-line"><b>Dept:</b> {{ v.department }}</div>
+        </div>
+      </div>
+      <div class="vbadge-foot">
+        <span class="vbadge-no">{{ v.badgeNumber }}</span>
+        <span>{{ v.createdAt | date: 'mediumDate' }}</span>
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="empty-state">Visitor not found. <button class="btn btn-ghost btn-sm" (click)="back()">Back to list</button></div>
+}

@@ -1,0 +1,91 @@
+<div class="page-header">
+  <div>
+    <h1>User Management</h1>
+    <p class="subtitle">Create, edit, activate and delete system accounts</p>
+  </div>
+  <button class="btn btn-primary" type="button" (click)="toggleForm()">
+    {{ showForm() ? 'Close' : '+ Add User' }}
+  </button>
+</div>
+
+@if (showForm()) {
+  <div class="card add-card">
+    <div class="card-header"><span class="card-title">New User Account</span></div>
+    <div class="form-grid">
+      <div class="form-field"><label>Full Name</label><input [(ngModel)]="newUser.fullName" /></div>
+      <div class="form-field"><label>Email</label><input type="email" [(ngModel)]="newUser.email" /></div>
+      <div class="form-field"><label>Role</label><select [(ngModel)]="newUser.role">@for (r of roles; track r) { <option [value]="r">{{ r }}</option> }</select></div>
+      <div class="form-field"><label>Phone</label><input [(ngModel)]="newUser.phone" /></div>
+      @if (isDepartmentOfficer(newUser.role)) {
+        <div class="form-field">
+          <label>Department</label>
+          <select [(ngModel)]="newUser.department">
+            <option value="">Select department…</option>
+            @for (d of departmentNames(); track d) {
+              <option [value]="d">{{ d }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+    <div class="form-footer"><button class="btn btn-primary" type="button" (click)="addUser()">Create Account</button></div>
+  </div>
+}
+
+@if (editing(); as user) {
+  <div class="card add-card edit-card">
+    <div class="card-header"><span class="card-title">Edit User — {{ user.fullName }}</span></div>
+    <div class="form-grid">
+      <div class="form-field"><label>Full Name</label><input [(ngModel)]="user.fullName" /></div>
+      <div class="form-field"><label>Email</label><input type="email" [(ngModel)]="user.email" /></div>
+      <div class="form-field"><label>Role</label><select [(ngModel)]="user.role">@for (r of roles; track r) { <option [value]="r">{{ r }}</option> }</select></div>
+      <div class="form-field"><label>Phone</label><input [(ngModel)]="user.phone" /></div>
+      @if (isDepartmentOfficer(user.role)) {
+        <div class="form-field">
+          <label>Department</label>
+          <select [(ngModel)]="user.department">
+            <option value="">Select department…</option>
+            @for (d of departmentNames(); track d) {
+              <option [value]="d">{{ d }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+    <div class="form-footer">
+      <button class="btn btn-primary" type="button" (click)="saveEdit()">Save Changes</button>
+      <button class="btn btn-outline" type="button" (click)="cancelEdit()">Cancel</button>
+    </div>
+  </div>
+}
+
+<div class="card">
+  <div class="toolbar">
+    <input class="search" type="search" placeholder="Search users…" (input)="onSearch($event)" />
+    <span class="user-count muted">{{ filteredUsers().length }} accounts</span>
+  </div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        @for (u of filteredUsers(); track u.uid) {
+          <tr>
+            <td><strong>{{ u.fullName }}</strong></td>
+            <td>{{ u.email }}</td>
+            <td><span class="role-pill">{{ u.role }}</span></td>
+            <td>{{ u.department || '—' }}</td>
+            <td><app-status-badge [status]="u.active ? 'Active' : 'Revoked'" /></td>
+            <td>{{ u.createdAt | date: 'mediumDate' }}</td>
+            <td class="actions-cell">
+              <button class="btn btn-ghost btn-sm" type="button" (click)="startEdit(u)">Edit</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="toggleActive(u)">{{ u.active ? 'Deactivate' : 'Activate' }}</button>
+              <button class="btn btn-ghost btn-sm danger-text" type="button" (click)="deleteUser(u)">Delete</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

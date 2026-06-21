@@ -1,0 +1,53 @@
+<div class="page-header">
+  <div>
+    <h1>Approvals</h1>
+    <p class="subtitle">Review and action visitor requests routed to departments</p>
+  </div>
+</div>
+
+<div class="filters tab-row">
+  @for (t of tabs; track t) {
+    <button class="chip" [class.chip-active]="tab() === t" (click)="setTab(t)">{{ t }}</button>
+  }
+</div>
+
+@if (approvals().length) {
+  <div class="approval-grid">
+    @for (a of approvals(); track a.id) {
+      <div class="card approval-card">
+        <div class="card-header">
+          <div>
+            <span class="card-title">{{ a.visitorName }}</span>
+            <div class="cell-sub">{{ a.purpose }}</div>
+          </div>
+          <app-status-badge [status]="a.decision" />
+        </div>
+
+        <div class="ap-rows">
+          <div class="ap-row"><span>Department</span><strong>{{ a.department }}</strong></div>
+          <div class="ap-row"><span>Person Visited</span><strong>{{ a.personVisited }}</strong></div>
+          <div class="ap-row"><span>Requested</span><strong>{{ a.requestedAt | date: 'MMM d, HH:mm' }}</strong></div>
+          @if (a.approvingOfficer) {
+            <div class="ap-row"><span>Officer</span><strong>{{ a.approvingOfficer }}</strong></div>
+          }
+          @if (a.decisionTime) {
+            <div class="ap-row"><span>Decision Time</span><strong>{{ a.decisionTime | date: 'MMM d, HH:mm' }}</strong></div>
+          }
+          @if (a.remarks) {
+            <div class="ap-row"><span>Remarks</span><strong>{{ a.remarks }}</strong></div>
+          }
+        </div>
+
+        @if (a.decision === 'Pending' && canDecide()) {
+          <input class="remark-input" placeholder="Optional remarks…" (input)="setRemark(a.id, $event)" />
+          <div class="ap-actions">
+            <button class="btn btn-success btn-sm" (click)="approve(a)">Approve</button>
+            <button class="btn btn-danger btn-sm" (click)="reject(a)">Reject</button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <div class="card"><p class="empty-state">No {{ tab().toLowerCase() }} approvals.</p></div>
+}

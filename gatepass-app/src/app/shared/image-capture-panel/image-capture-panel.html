@@ -1,0 +1,49 @@
+<div class="capture-box">
+  @if (imageUrl(); as img) {
+    <img [src]="img" alt="Captured image" />
+  } @else if (cameraActive()) {
+    <video #video autoplay playsinline></video>
+  } @else {
+    <div class="capture-placeholder">
+      <svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M12 15.2A3.2 3.2 0 1 0 12 8.8a3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"
+        />
+      </svg>
+      <span>{{ placeholder() }}</span>
+    </div>
+  }
+
+  @if (scanning()) {
+    <div class="scan-overlay">
+      <div class="scan-line"></div>
+      <div class="scan-pct">{{ scanLabel() }} {{ progress() }}%</div>
+    </div>
+  }
+</div>
+
+<canvas #canvas hidden></canvas>
+
+<label class="btn btn-primary btn-block file-btn">
+  {{ imageUrl() ? 'Upload & Scan' : 'Upload & Scan' }}
+  <input type="file" accept="image/*" (change)="onFileSelected($event)" hidden />
+</label>
+
+<div class="capture-toolbar">
+  @if (!cameraActive() && !imageUrl()) {
+    <button type="button" class="btn btn-outline btn-sm" (click)="startCamera()">Use Camera</button>
+  }
+  @if (cameraActive()) {
+    <button type="button" class="btn btn-primary btn-sm" (click)="capturePhoto()">Capture</button>
+    <button type="button" class="btn btn-ghost btn-sm" (click)="stopCamera()">Cancel</button>
+  }
+  @if (imageUrl(); as img) {
+    <button type="button" class="btn btn-ghost btn-sm" (click)="clearPhoto()">Retake</button>
+    <a class="btn btn-outline btn-sm" [href]="img" [download]="downloadFileName()">Download Photo</a>
+  }
+</div>
+
+@if (hint()) {
+  <p class="hint muted">{{ hint() }}</p>
+}

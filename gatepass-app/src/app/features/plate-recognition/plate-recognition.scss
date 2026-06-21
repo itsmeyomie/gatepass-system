@@ -1,0 +1,63 @@
+:host { display: block; }
+
+.pr-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.result-plate { text-align: center; margin-bottom: 18px; }
+.plate-input {
+  width: 100%;
+  text-align: center;
+  font-family: 'Courier New', monospace;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 14px;
+  border: 2px dashed var(--color-purple-light);
+  border-radius: var(--radius-md);
+  background: var(--gradient-brand-soft);
+  color: var(--text-primary);
+}
+.plate-input:focus { outline: none; border-color: var(--color-purple); }
+.confidence { display: inline-block; margin-top: 8px; font-size: 0.78rem; color: var(--text-secondary); }
+
+.history-panel {
+  background: var(--gradient-brand-soft);
+  border: 1px solid var(--color-purple-light);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+.history-title { font-weight: 700; color: var(--color-purple-dark); margin-bottom: 14px; }
+.history-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.hstat {
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  text-align: center;
+}
+.hval { display: block; font-size: 1.8rem; font-weight: 800; color: var(--color-pink-dark); }
+.hlbl { font-size: 0.74rem; color: var(--text-secondary); font-weight: 600; }
+.history-rows { margin-bottom: 14px; }
+.hrow {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(124,58,237,0.15);
+  font-size: 0.86rem;
+}
+.hrow:last-child { border-bottom: none; }
+.hrow span { color: var(--text-secondary); }
+
+.no-history { text-align: center; padding: 12px 0; }
+.no-history p { margin-bottom: 14px; }
+
+.raw { margin-top: 16px; font-size: 0.8rem; }
+.raw summary { cursor: pointer; color: var(--text-secondary); }
+.raw pre { background: var(--bg-muted); padding: 10px; border-radius: var(--radius-sm); white-space: pre-wrap; word-break: break-word; }
+
+@media (max-width: 860px) {
+  .pr-grid { grid-template-columns: 1fr; }
+}

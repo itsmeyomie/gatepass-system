@@ -1,0 +1,108 @@
+<div class="page-header">
+  <div>
+    <h1>Register Visitor</h1>
+    <p class="subtitle">Capture visitor details and route for department approval</p>
+  </div>
+</div>
+
+<form (ngSubmit)="submit()" class="register-grid">
+  <!-- Details -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Visitor Details</span></div>
+    <div class="form-grid">
+      <div class="form-field full">
+        <label>Full Name *</label>
+        <input name="fullName" [(ngModel)]="model.fullName" required placeholder="e.g. John Kamau" />
+      </div>
+      <div class="form-field">
+        <label>ID Type *</label>
+        <select name="idType" [(ngModel)]="model.idType">
+          @for (t of idTypes; track t) { <option [value]="t">{{ t }}</option> }
+        </select>
+      </div>
+      <div class="form-field">
+        <label>ID / Passport Number *</label>
+        <input name="idNumber" [(ngModel)]="model.idNumber" required placeholder="e.g. 23456789" />
+      </div>
+      <div class="form-field">
+        <label>Company</label>
+        <input name="company" [(ngModel)]="model.company" placeholder="e.g. ABC Suppliers" />
+      </div>
+      <div class="form-field">
+        <label>Phone</label>
+        <input name="phone" [(ngModel)]="model.phone" placeholder="+254…" />
+      </div>
+      <div class="form-field full">
+        <label>Email</label>
+        <input name="email" type="email" [(ngModel)]="model.email" placeholder="visitor@example.com" />
+      </div>
+      <div class="form-field">
+        <label>Vehicle Plate (if any)</label>
+        <input name="vehiclePlate" [(ngModel)]="model.vehiclePlate" placeholder="e.g. KDP 192V" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo capture -->
+  <div class="card photo-card">
+    <div class="card-header"><span class="card-title">Photograph</span></div>
+    <div class="photo-box">
+      @if (photoUrl()) {
+        <img [src]="photoUrl()!" alt="Visitor photo" />
+      } @else if (cameraActive()) {
+        <video #video autoplay playsinline></video>
+      } @else {
+        <div class="photo-placeholder">
+          <svg viewBox="0 0 24 24" width="48" height="48"><path fill="currentColor" d="M12 15.2A3.2 3.2 0 1 0 12 8.8a3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
+          <span>No photo captured</span>
+        </div>
+      }
+    </div>
+    <canvas #canvas hidden></canvas>
+    <div class="photo-actions">
+      @if (!cameraActive() && !photoUrl()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="startCamera()">Use Camera</button>
+        <label class="btn btn-ghost btn-sm file-btn">
+          Upload<input type="file" accept="image/*" (change)="onFileSelected($event)" hidden />
+        </label>
+      }
+      @if (cameraActive()) {
+        <button type="button" class="btn btn-primary btn-sm" (click)="capturePhoto()">Capture</button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="stopCamera()">Cancel</button>
+      }
+      @if (photoUrl()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearPhoto()">Retake</button>
+      }
+    </div>
+  </div>
+
+  <!-- Visit / approval routing -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">Visit &amp; Routing</span></div>
+    <div class="form-grid">
+      <div class="form-field full">
+        <label>Purpose of Visit *</label>
+        <input name="purpose" [(ngModel)]="model.purpose" required placeholder="e.g. Delivery of office supplies" />
+      </div>
+      <div class="form-field">
+        <label>Department *</label>
+        <select name="department" [(ngModel)]="model.department" required>
+          <option value="" disabled selected>Select department</option>
+          @for (d of departments(); track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Person Visited *</label>
+        <select name="personVisited" [(ngModel)]="model.personVisited" required>
+          <option value="" disabled selected>Select employee</option>
+          @for (e of employees(); track e.id) {
+            <option [value]="e.name">{{ e.name }} — {{ e.department }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="form-footer">
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">Register &amp; Route for Approval</button>
+    </div>
+  </div>
+</form>

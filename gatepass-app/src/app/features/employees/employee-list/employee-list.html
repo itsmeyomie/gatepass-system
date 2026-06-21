@@ -1,0 +1,167 @@
+<div class="page-header">
+
+  <div>
+
+    <h1>Employee Directory</h1>
+
+    <p class="subtitle">Manage employees — add, edit and delete records</p>
+
+  </div>
+
+  @if (canManage()) {
+
+    <button class="btn btn-primary" type="button" (click)="toggleForm()">{{ showForm() ? 'Close' : '+ Add Employee' }}</button>
+
+  }
+
+</div>
+
+
+
+@if (showForm()) {
+
+  <div class="card add-card">
+
+    <div class="form-grid">
+
+      <div class="form-field"><label>Name</label><input [(ngModel)]="newEmployee.name" /></div>
+
+      <div class="form-field"><label>Title</label><input [(ngModel)]="newEmployee.title" /></div>
+
+      <div class="form-field"><label>Department</label>
+        <select [(ngModel)]="newEmployee.department">
+          <option value="">Select department…</option>
+          @for (d of departmentNames(); track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+      </div>
+
+      <div class="form-field"><label>Extension</label><input [(ngModel)]="newEmployee.extension" /></div>
+
+      <div class="form-field"><label>Mobile</label><input [(ngModel)]="newEmployee.mobile" /></div>
+
+      <div class="form-field"><label>Email</label><input [(ngModel)]="newEmployee.email" /></div>
+
+      <div class="form-field checkbox-field">
+
+        <label><input type="checkbox" [(ngModel)]="newEmployee.approvalAuthority" /> Has approval authority</label>
+
+      </div>
+
+    </div>
+
+    <div class="form-footer"><button class="btn btn-primary" type="button" (click)="add()">Save Employee</button></div>
+
+  </div>
+
+}
+
+
+
+@if (editing(); as e) {
+
+  <div class="card add-card edit-card">
+
+    <div class="card-header"><span class="card-title">Edit Employee</span></div>
+
+    <div class="form-grid">
+
+      <div class="form-field"><label>Name</label><input [(ngModel)]="e.name" /></div>
+
+      <div class="form-field"><label>Title</label><input [(ngModel)]="e.title" /></div>
+
+      <div class="form-field"><label>Department</label>
+        <select [(ngModel)]="e.department">
+          <option value="">Select department…</option>
+          @for (d of departmentNames(); track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+      </div>
+
+      <div class="form-field"><label>Extension</label><input [(ngModel)]="e.extension" /></div>
+
+      <div class="form-field"><label>Mobile</label><input [(ngModel)]="e.mobile" /></div>
+
+      <div class="form-field"><label>Email</label><input [(ngModel)]="e.email" /></div>
+
+      <div class="form-field checkbox-field">
+
+        <label><input type="checkbox" [(ngModel)]="e.approvalAuthority" /> Has approval authority</label>
+
+      </div>
+
+    </div>
+
+    <div class="form-footer">
+
+      <button class="btn btn-primary" type="button" (click)="saveEdit()">Save Changes</button>
+
+      <button class="btn btn-outline" type="button" (click)="editing.set(null)">Cancel</button>
+
+    </div>
+
+  </div>
+
+}
+
+
+
+<div class="card">
+
+  <div class="toolbar">
+
+    <input class="search" type="search" placeholder="Search name, department, email…" (input)="onSearch($event)" />
+
+  </div>
+
+  <div class="table-scroll">
+
+    <table class="data-table">
+
+      <thead>
+
+        <tr><th>Employee</th><th>Department</th><th>Extension</th><th>Mobile</th><th>Email</th><th>Approval</th>@if (canManage()) { <th>Actions</th> }</tr>
+
+      </thead>
+
+      <tbody>
+
+        @for (e of employees(); track e.id) {
+
+          <tr>
+
+            <td><div class="cell-main">{{ e.name }}</div><div class="cell-sub">{{ e.title || '—' }}</div></td>
+
+            <td>{{ e.department }}</td>
+
+            <td>{{ e.extension }}</td>
+
+            <td>{{ e.mobile }}</td>
+
+            <td>{{ e.email }}</td>
+
+            <td>@if (e.approvalAuthority) { <span class="badge badge-approved">Yes</span> } @else { <span class="badge badge-neutral">No</span> }</td>
+
+            @if (canManage()) {
+
+              <td class="actions-cell">
+
+                <button class="btn btn-ghost btn-sm" type="button" (click)="startEdit(e)">Edit</button>
+
+                <button class="btn btn-ghost btn-sm danger-text" type="button" (click)="deleteEmployee(e)">Delete</button>
+
+              </td>
+
+            }
+
+          </tr>
+
+        }
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+

@@ -1,0 +1,26 @@
+:host { display: block; }
+
+.register-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.photo-box {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-muted);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.photo-box img { width: 100%; height: 100%; object-fit: cover; }
+.photo-placeholder { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.85rem; }
+.photo-actions { display: flex; gap: 8px; margin-top: 12px; }
+.file-btn { cursor: pointer; }
+.form-footer { margin-top: 18px; display: flex; justify-content: flex-end; }
+
+@media (max-width: 860px) {
+  .register-grid { grid-template-columns: 1fr; }
+}
