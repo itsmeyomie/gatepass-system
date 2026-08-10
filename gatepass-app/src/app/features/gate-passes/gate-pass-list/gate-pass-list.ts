@@ -447,7 +447,7 @@ export class GatePassList {
 
 
 
-  confirmExitMileage(): void {
+  async confirmExitMileage(): Promise<void> {
 
     const passId = this.exitMileagePassId();
 
@@ -479,7 +479,12 @@ export class GatePassList {
 
     const recordedBy = this.auth.currentUser()?.fullName ?? 'System';
 
-    if (!this.passService.recordExitMileage(passId, km, recordedBy, this.exitPhotoUrl() ?? undefined)) {
+    const ok = await this.passService.recordExitMileage(passId, km, recordedBy, {
+      odometerPhotoUrl: this.exitPhotoUrl() ?? undefined,
+      capturedPlateNumber: pass?.plateNumber,
+    });
+
+    if (!ok) {
 
       this.toast.error('Could not record exit mileage.');
 

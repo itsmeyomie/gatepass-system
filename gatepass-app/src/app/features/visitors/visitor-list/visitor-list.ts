@@ -18,7 +18,7 @@ export class VisitorList {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
-  readonly statuses = ['All', VisitStatus.Pending, VisitStatus.Approved, VisitStatus.Rejected, VisitStatus.CheckedOut];
+  readonly statuses = ['All', VisitStatus.Pending, VisitStatus.OnHold, VisitStatus.Approved, VisitStatus.Rejected, VisitStatus.CheckedOut];
   readonly filter = signal<string>('All');
   readonly search = signal<string>('');
 

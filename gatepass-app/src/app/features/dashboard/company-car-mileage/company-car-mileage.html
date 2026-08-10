@@ -2,7 +2,7 @@
   <div class="card-header panel-head">
     <div>
       <span class="card-title">Company Car Mileage</span>
-      <p class="panel-sub muted">Capture entry &amp; exit readings with a dashboard photo</p>
+      <p class="panel-sub muted">Capture plate + odometer at entry and exit</p>
     </div>
     <a class="muted small-link" routerLink="/gate-passes">All gate passes →</a>
   </div>
@@ -18,6 +18,9 @@
           </option>
         }
       </select>
+      @if (companyCars().length === 0) {
+        <p class="field-hint error-hint">No fleet vehicles loaded. IT Admin can seed company cars in Firestore.</p>
+      }
     </div>
 
     @if (selectedCar(); as car) {
@@ -45,7 +48,7 @@
             type="button"
             class="chip"
             [class.chip-active]="eventType() === mileageEvent.Entry"
-            [disabled]="!!awaitingExitPass()"
+            [disabled]="!entryEnabled()"
             (click)="setEvent(mileageEvent.Entry)"
           >
             Entry
@@ -54,12 +57,18 @@
             type="button"
             class="chip"
             [class.chip-active]="eventType() === mileageEvent.Exit"
-            [disabled]="!awaitingExitPass()"
+            [disabled]="!exitEnabled()"
             (click)="setEvent(mileageEvent.Exit)"
           >
             Exit
           </button>
         </div>
+        @if (!entryEnabled() && hasPassHistory()) {
+          <p class="field-hint">Vehicle already inside.</p>
+        }
+        @if (!exitEnabled() && hasPassHistory()) {
+          <p class="field-hint">Record entry first to enable exit.</p>
+        }
         @if (awaitingExitPass(); as pass) {
           <p class="field-hint">Pass {{ pass.passNumber }} is inside — record exit when leaving.</p>
         }
@@ -77,17 +86,44 @@
       }
 
       <div class="photo-block span-2">
+        <label class="section-label">Number Plate Photo</label>
+        <app-image-capture-panel
+          [imageUrl]="platePhotoUrl()"
+          (imageUrlChange)="platePhotoUrl.set($event)"
+          [scanning]="scanningPlate()"
+          [progress]="plateScanProgress()"
+          placeholder="Upload or capture the vehicle number plate"
+          scanLabel="Reading plate…"
+          downloadFileName="company-car-plate.png"
+          [hint]="plateOcrHint()"
+          (imageCaptured)="onPlateImageCaptured($event)"
+        />
+      </div>
+
+      <div class="form-field span-2">
+        <label>Captured Plate Number</label>
+        <input
+          [ngModel]="capturedPlate()"
+          (ngModelChange)="capturedPlate.set($event.toUpperCase())"
+          placeholder="e.g. KDA 100D"
+        />
+        @if (plateMismatch()) {
+          <p class="field-hint error-hint">Plate does not match fleet record ({{ car.plateNumber }})</p>
+        }
+      </div>
+
+      <div class="photo-block span-2">
         <label class="section-label">Dashboard Photo</label>
         <app-image-capture-panel
-          [imageUrl]="photoUrl()"
-          (imageUrlChange)="photoUrl.set($event)"
+          [imageUrl]="odometerPhotoUrl()"
+          (imageUrlChange)="odometerPhotoUrl.set($event)"
           [scanning]="scanning()"
           [progress]="scanProgress()"
           placeholder="Upload a photo of the odometer dashboard"
           scanLabel="Reading odometer…"
           downloadFileName="odometer-dashboard.png"
           [hint]="ocrHint()"
-          (imageCaptured)="onImageCaptured($event)"
+          (imageCaptured)="onOdometerImageCaptured($event)"
         />
       </div>
 

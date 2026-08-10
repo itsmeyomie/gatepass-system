@@ -37,6 +37,15 @@
 .approval-block { margin-top: 18px; }
 .approval-block h4 { color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
 
+.hold-banner {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  border-radius: var(--radius-sm);
+}
+
 /* ----- Printable badge ----- */
 .badge-print { display: none; }
 

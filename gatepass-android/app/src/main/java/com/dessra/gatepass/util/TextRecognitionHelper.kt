@@ -9,9 +9,12 @@ import kotlinx.coroutines.tasks.await
 object TextRecognitionHelper {
     suspend fun recognizeText(bitmap: Bitmap): String {
         return try {
+            val scaled = CameraCaptureUtils.downscaleForProcessing(bitmap)
             val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-            val image = InputImage.fromBitmap(bitmap, 0)
+            val image = InputImage.fromBitmap(scaled, 0)
             recognizer.process(image).await().text
+        } catch (_: OutOfMemoryError) {
+            ""
         } catch (_: Exception) {
             ""
         }

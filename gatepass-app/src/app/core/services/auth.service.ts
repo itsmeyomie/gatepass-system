@@ -3,16 +3,19 @@ import {
   Auth,
   browserLocalPersistence,
   browserSessionPersistence,
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
 } from '@angular/fire/auth';
-import { Firestore, doc, getDoc } from '@angular/fire/firestore';
+import { Firestore, collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc } from '@angular/fire/firestore';
 import { AppUser, UserRole } from '../models';
 import { Permission, canAccess } from '../permissions';
 import { DataStoreService } from './data-store.service';
 import { ToastService } from './toast.service';
+import { UserService } from './user.service';
 import { environment } from '../../../environments/environment';
 
 const REMEMBER_KEY = 'dessra_remember_me';
@@ -37,6 +40,7 @@ export class AuthService {
   private readonly auth = inject(Auth, { optional: true });
   private readonly firestore = inject(Firestore, { optional: true });
   private readonly store = inject(DataStoreService);
+  private readonly userService = inject(UserService);
   private readonly toast = inject(ToastService);
 
   /** Shared password for all demo accounts. */
@@ -84,6 +88,64 @@ export class AuthService {
       return await this.firebaseLogin(email, password, rememberMe);
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** First-time setup for accounts created by IT Admin (Spark plan — no Cloud Functions). */
+  async activateAccount(email: string, password: string, rememberMe = true): Promise<LoginResult> {
+    this.loading.set(true);
+    try {
+      if (this.useDemoAuth()) {
+        return { ok: false, error: 'Account activation is only available with Firebase configured.' };
+      }
+      if (!this.auth || !this.firestore) {
+        return { ok: false, error: 'Authentication service unavailable.' };
+      }
+      if (password.length < 6) {
+        return { ok: false, error: 'Password must be at least 6 characters.' };
+      }
+
+      const normalized = email.trim().toLowerCase();
+      await setPersistence(
+        this.auth,
+        rememberMe ? browserLocalPersistence : browserSessionPersistence,
+      );
+      const credential = await createUserWithEmailAndPassword(this.auth, normalized, password);
+      const profile = await this.resolveProfileAfterAuth(credential.user.uid, normalized);
+      if (!profile) {
+        await signOut(this.auth);
+        return {
+          ok: false,
+          error: 'No invitation found for this email. Ask IT to create your account in User Management first.',
+        };
+      }
+      this.currentUser.set({ ...profile, lastLogin: new Date() });
+      localStorage.setItem(REMEMBER_KEY, rememberMe ? '1' : '0');
+      this.toast.success(`Welcome, ${profile.fullName}!`);
+      return { ok: true };
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? '';
+      if (code === 'auth/email-already-in-use') {
+        return this.activateExistingAuthAccount(email, password, rememberMe);
+      }
+      const messages: Record<string, string> = {
+        'auth/weak-password': 'Password must be at least 6 characters.',
+        'auth/invalid-email': 'Enter a valid email address.',
+      };
+      return { ok: false, error: messages[code] ?? 'Unable to activate account.' };
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async sendPasswordReset(email: string): Promise<LoginResult> {
+    if (!this.auth) return { ok: false, error: 'Authentication unavailable.' };
+    try {
+      await sendPasswordResetEmail(this.auth, email.trim());
+      this.toast.info('Password reset email sent.');
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Could not send reset email.' };
     }
   }
 
@@ -135,7 +197,10 @@ export class AuthService {
 
     onAuthStateChanged(this.auth, async (firebaseUser) => {
       if (firebaseUser) {
-        const profile = await this.loadFirestoreProfile(firebaseUser.uid, firebaseUser.email);
+        const profile = await this.resolveProfileAfterAuth(
+          firebaseUser.uid,
+          firebaseUser.email,
+        );
         this.currentUser.set(profile);
       } else {
         this.currentUser.set(null);
@@ -158,7 +223,7 @@ export class AuthService {
     if (!user) {
       return { ok: false, error: 'No account found for that email address.' };
     }
-    if (password !== AuthService.DEMO_PASSWORD) {
+    if (password !== AuthService.DEMO_PASSWORD && !this.userService.verifyDemoPassword(normalized, password)) {
       return { ok: false, error: 'Incorrect password. Demo password is demo123.' };
     }
     if (!user.active) {
@@ -188,13 +253,17 @@ export class AuthService {
         rememberMe ? browserLocalPersistence : browserSessionPersistence,
       );
       const credential = await signInWithEmailAndPassword(this.auth, email.trim(), password);
-      const profile = await this.loadFirestoreProfile(credential.user.uid, credential.user.email);
+      const profile = await this.resolveProfileAfterAuth(
+        credential.user.uid,
+        credential.user.email,
+      );
 
       if (!profile) {
         await signOut(this.auth);
         return {
           ok: false,
-          error: 'Your account exists but has no profile. Contact IT Administrator.',
+          error:
+            'Your Firebase login exists but has no Dessra profile. If IT just added you, use Activate Account. Otherwise ask IT to add you in User Management.',
         };
       }
       if (!profile.active) {
@@ -209,14 +278,147 @@ export class AuthService {
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? '';
       const messages: Record<string, string> = {
-        'auth/invalid-credential': 'Invalid email or password.',
-        'auth/user-not-found': 'No account found for that email.',
+        'auth/invalid-credential': 'Invalid email or password. First time? Use Activate Account.',
+        'auth/user-not-found': 'No account found. If IT created your account, tap Activate Account first.',
         'auth/wrong-password': 'Incorrect password.',
         'auth/too-many-requests': 'Too many attempts. Please wait and try again.',
         'auth/user-disabled': 'This account has been disabled.',
       };
       return { ok: false, error: messages[code] ?? 'Unable to sign in. Please try again.' };
     }
+  }
+
+  private async activateExistingAuthAccount(
+    email: string,
+    password: string,
+    rememberMe: boolean,
+  ): Promise<LoginResult> {
+    if (!this.auth) {
+      return { ok: false, error: 'Authentication service unavailable.' };
+    }
+    try {
+      const normalized = email.trim().toLowerCase();
+      await setPersistence(
+        this.auth,
+        rememberMe ? browserLocalPersistence : browserSessionPersistence,
+      );
+      const credential = await signInWithEmailAndPassword(this.auth, normalized, password);
+      const profile = await this.resolveProfileAfterAuth(credential.user.uid, normalized);
+      if (!profile) {
+        await signOut(this.auth);
+        return {
+          ok: false,
+          error:
+            'This email is already registered in Firebase but has no Dessra profile. Ask IT to recreate your invitation in User Management, then try Activate Account again.',
+        };
+      }
+      this.currentUser.set({ ...profile, lastLogin: new Date() });
+      localStorage.setItem(REMEMBER_KEY, rememberMe ? '1' : '0');
+      this.toast.success(`Welcome, ${profile.fullName}!`);
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: 'This email is already registered. Check your password, or use Sign In.',
+      };
+    }
+  }
+
+  /**
+   * Load profile from Firestore, or create it from a pending invite / first-admin bootstrap.
+   */
+  private async resolveProfileAfterAuth(uid: string, email: string | null): Promise<AppUser | null> {
+    const existing = await this.loadFirestoreProfile(uid, email);
+    if (existing) return existing;
+
+    const normalized = email?.trim().toLowerCase() ?? '';
+    if (normalized) {
+      const fromInvite = await this.completeInviteProfile(uid, normalized);
+      if (fromInvite) {
+        this.toast.info('Account profile linked from your IT invitation.');
+        return fromInvite;
+      }
+    }
+
+    if (normalized && (await this.canBootstrapFirstAdmin(normalized))) {
+      return this.bootstrapFirstAdmin(uid, normalized);
+    }
+
+    return null;
+  }
+
+  private async canBootstrapFirstAdmin(email: string): Promise<boolean> {
+    if (!this.firestore) return false;
+
+    const allowed = environment.bootstrapAdminEmails ?? [];
+    if (allowed.length > 0 && !allowed.map((e) => e.toLowerCase()).includes(email)) {
+      return false;
+    }
+
+    const snap = await getDocs(query(collection(this.firestore, 'users'), limit(1)));
+    return snap.empty;
+  }
+
+  private async bootstrapFirstAdmin(uid: string, email: string): Promise<AppUser> {
+    if (!this.firestore) {
+      throw new Error('Firestore unavailable.');
+    }
+
+    const localPart = email.split('@')[0] ?? 'Administrator';
+    const profile: AppUser = {
+      uid,
+      fullName: localPart.replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+      email,
+      role: UserRole.ITAdministrator,
+      active: true,
+      createdAt: new Date(),
+      lastLogin: new Date(),
+    };
+
+    await setDoc(doc(this.firestore, 'users', uid), {
+      fullName: profile.fullName,
+      email: profile.email,
+      role: profile.role,
+      department: null,
+      phone: null,
+      active: true,
+      createdAt: serverTimestamp(),
+    });
+
+    this.toast.info('Initial IT Administrator profile created for this account.');
+    return profile;
+  }
+
+  private async completeInviteProfile(uid: string, email: string): Promise<AppUser | null> {
+    if (!this.firestore) return null;
+    const inviteRef = doc(this.firestore, 'userInvites', email.toLowerCase());
+    const inviteSnap = await getDoc(inviteRef);
+    if (!inviteSnap.exists()) return null;
+
+    const data = inviteSnap.data();
+    const profile: AppUser = {
+      uid,
+      fullName: (data['fullName'] as string) ?? email,
+      email: (data['email'] as string) ?? email,
+      role: data['role'] as UserRole,
+      department: (data['department'] as string) || undefined,
+      phone: (data['phone'] as string) || undefined,
+      active: data['active'] !== false,
+      createdAt: new Date(),
+      lastLogin: new Date(),
+    };
+
+    await setDoc(doc(this.firestore, 'users', uid), {
+      fullName: profile.fullName,
+      email: profile.email,
+      role: profile.role,
+      department: profile.department ?? null,
+      phone: profile.phone ?? null,
+      active: profile.active,
+      createdAt: serverTimestamp(),
+    });
+    await deleteDoc(inviteRef);
+    return profile;
   }
 
   private async loadFirestoreProfile(uid: string, email: string | null): Promise<AppUser | null> {

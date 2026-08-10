@@ -1,26 +1,37 @@
 {
   "project_info": {
-    "project_number": "YOUR_PROJECT_NUMBER",
-    "project_id": "dessra-smart-gate",
-    "storage_bucket": "dessra-smart-gate.appspot.com"
+    "project_number": "275335105623",
+    "firebase_url": "https://gatepass-management-syst-a177d-default-rtdb.firebaseio.com",
+    "project_id": "gatepass-management-syst-a177d",
+    "storage_bucket": "gatepass-management-syst-a177d.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "YOUR_MOBILE_APP_ID",
+        "mobilesdk_app_id": "1:275335105623:android:4315b0f034d5666b7c2712",
         "android_client_info": {
           "package_name": "com.dessra.gatepass"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "275335105623-9vk9vashv2p8opcq2viopjnpbrrsj91s.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "YOUR_API_KEY"
+          "current_key": "AIzaSyC9E3cX0lWAP5n6eK7BzpE0laUejBhIJIY"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "275335105623-9vk9vashv2p8opcq2viopjnpbrrsj91s.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

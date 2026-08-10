@@ -17,6 +17,9 @@
     <div class="card">
       <div class="card-header"><span class="card-title">Details</span><app-status-badge [status]="v.status" /></div>
       <div class="detail-rows">
+        @if (v.status === statusValues.OnHold) {
+          <div class="hold-banner">Visitor is on hold — awaiting department release before gate entry.</div>
+        }
         <div class="drow"><span>ID</span><strong>{{ v.idType }}: {{ v.idNumber }}</strong></div>
         <div class="drow"><span>Company</span><strong>{{ v.company || '—' }}</strong></div>
         <div class="drow"><span>Phone</span><strong>{{ v.phone || '—' }}</strong></div>

@@ -45,8 +45,10 @@ export class DataStoreService {
   readonly gatePasses = signal<GatePass[]>([]);
 
   constructor() {
+    this.seedDepartments();
+    this.seedEmployees();
     if (environment.useMockData) {
-      this.seed();
+      this.seedWithoutReferenceData();
     }
   }
 
@@ -69,9 +71,11 @@ export class DataStoreService {
   }
 
   private seed(): void {
-    this.seedDepartments();
+    this.seedWithoutReferenceData();
+  }
+
+  private seedWithoutReferenceData(): void {
     this.seedUsers();
-    this.seedEmployees();
     this.seedSuppliers();
     this.seedVisitorsAndApprovals();
     this.seedVehicles();

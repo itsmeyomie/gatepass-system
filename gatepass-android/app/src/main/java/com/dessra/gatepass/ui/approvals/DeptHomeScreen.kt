@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CheckCircle
@@ -24,14 +26,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,9 +38,9 @@ import com.dessra.gatepass.BuildConfig
 import com.dessra.gatepass.data.ApprovalDecisions
 import com.dessra.gatepass.data.ApprovalRepository
 import com.dessra.gatepass.data.AuthRepository
-
-private val Purple = Color(0xFF7C3AED)
-private val Pink = Color(0xFFE91E63)
+import com.dessra.gatepass.ui.components.DessraBrandLogo
+import com.dessra.gatepass.ui.components.GatePassTopBar
+import com.dessra.gatepass.ui.theme.GatePassColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,12 +60,10 @@ fun DeptHomeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Dessra GatePass") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Purple,
-                    titleContentColor = Color.White,
-                ),
+            GatePassTopBar(
+                title = "Dessra Smart Gate",
+                subtitle = "Department Console",
+                onLogout = onLogout,
             )
         },
     ) { padding ->
@@ -74,7 +71,8 @@ fun DeptHomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Brush.verticalGradient(listOf(Color(0xFFF8F9FA), Color.White)))
+                .background(GatePassColors.Background)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -86,9 +84,14 @@ fun DeptHomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Brush.linearGradient(listOf(Purple, Pink)))
+                        .background(GatePassColors.HeroGradient)
                         .padding(24.dp),
                 ) {
+                    DessraBrandLogo(
+                        height = 48.dp,
+                        onBrandBackground = true,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
                     Text(
                         text = "Welcome, ${currentUser?.fullName ?: "Officer"}",
                         style = MaterialTheme.typography.headlineSmall,
@@ -99,12 +102,12 @@ fun DeptHomeScreen(
                     Text(
                         text = currentUser?.department ?: "Department",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White.copy(alpha = 0.9f),
+                        color = GatePassColors.PinkLight,
                     )
                     Text(
                         text = "Department Officer",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = Color.White.copy(alpha = 0.8f),
                     )
                 }
             }
@@ -117,51 +120,55 @@ fun DeptHomeScreen(
                     modifier = Modifier.weight(1f),
                     label = "Pending",
                     value = pendingCount.toString(),
-                    accent = Pink,
+                    accent = GatePassColors.Pink,
                 )
                 StatCard(
                     modifier = Modifier.weight(1f),
                     label = "Total",
                     value = filtered.size.toString(),
-                    accent = Purple,
+                    accent = GatePassColors.Purple,
                 )
             }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Icon(Icons.Default.PendingActions, contentDescription = null, tint = GatePassColors.Purple)
                     Text(
                         text = "Visitor Approvals",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "Review and action visitor requests routed to your department.",
+                        text = "Review and approve visitor requests routed to your department.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        color = GatePassColors.TextMuted,
                     )
                     Button(
                         onClick = onViewApprovals,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Purple),
+                        colors = ButtonDefaults.buttonColors(containerColor = GatePassColors.Purple),
                     ) {
                         Icon(Icons.Default.PendingActions, contentDescription = null)
-                        Text("  View Approvals", modifier = Modifier.padding(start = 8.dp))
-                    }
-                    OutlinedButton(
-                        onClick = onLogout,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
-                        Text("  Sign Out", modifier = Modifier.padding(start = 8.dp))
+                        Text("  Open Approvals", modifier = Modifier.padding(start = 8.dp))
                     }
                 }
+            }
+
+            OutlinedButton(
+                onClick = onLogout,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = GatePassColors.Purple),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                Text("  Sign Out", modifier = Modifier.padding(start = 8.dp))
             }
 
             if (BuildConfig.DEBUG || BuildConfig.USE_DEMO_MODE) {
@@ -169,14 +176,14 @@ fun DeptHomeScreen(
                     Text(
                         text = "Wi-Fi sync active → ${BuildConfig.TEST_RELAY_URL}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFF059669),
+                        color = GatePassColors.Success,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
                 } else if (authRepository.isDemoMode) {
                     Text(
-                        text = "Demo mode — local data only (rebuild with TEST_RELAY_URL for Wi-Fi sync)",
+                        text = "Demo mode — local data only",
                         style = MaterialTheme.typography.labelMedium,
-                        color = Pink,
+                        color = GatePassColors.Pink,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
                 }
@@ -210,7 +217,7 @@ private fun StatCard(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                color = GatePassColors.TextMuted,
             )
         }
     }

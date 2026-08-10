@@ -19,6 +19,8 @@ export class StatusBadge {
       case 'Rejected':
       case 'Revoked':
         return 'badge-rejected';
+      case 'On Hold':
+        return 'badge-pending';
       case 'Checked Out':
         return 'badge-checkedout';
       case 'Inside':

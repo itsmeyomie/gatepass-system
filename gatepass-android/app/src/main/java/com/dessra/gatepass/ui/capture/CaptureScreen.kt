@@ -1,7 +1,6 @@
 package com.dessra.gatepass.ui.capture
 
 import android.graphics.Bitmap
-import android.graphics.Matrix
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -52,18 +51,15 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.concurrent.futures.await
-import androidx.core.content.ContextCompat
 import com.dessra.gatepass.BuildConfig
 import com.dessra.gatepass.data.AuthRepository
+import com.dessra.gatepass.data.CloudinaryClient
 import com.dessra.gatepass.data.PlateCaptureRepository
+import com.dessra.gatepass.util.CameraCaptureUtils
 import com.dessra.gatepass.util.PhotoSaver
-import com.dessra.gatepass.util.PlateOcr
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.dessra.gatepass.util.PlateOcrRunner
+import com.dessra.gatepass.util.rememberCameraPermissionState
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,14 +81,11 @@ fun CaptureScreen(
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var cameraReady by remember { mutableStateOf(false) }
     var cameraError by remember { mutableStateOf<String?>(null) }
-    var hasCameraPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED,
-        )
-    }
+    val cameraPermission = rememberCameraPermissionState(requestOnLaunch = true)
+    val hasCameraPermission = cameraPermission.granted
 
     var lastBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    val captureExecutor = remember { Executors.newSingleThreadExecutor() }
 
     val pickPhotoLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
@@ -106,34 +99,28 @@ fun CaptureScreen(
                 snackbar.showSnackbar("Could not load image")
                 return@launch
             }
-            lastBitmap = bitmap
-            val plate = runOcr(bitmap)
-            val result = plateCaptureRepository.uploadCapture(
-                bitmap = bitmap,
-                plateNumber = plate.ifBlank { null },
-            )
-            result.fold(
-                onSuccess = {
-                    snackbar.showSnackbar(
-                        if (plate.isNotBlank()) "Uploaded: $plate" else "Photo uploaded",
-                    )
-                },
-                onFailure = { snackbar.showSnackbar(it.message ?: "Upload failed") },
-            )
+            try {
+                lastBitmap = bitmap
+                val plate = PlateOcrRunner.runSimple(bitmap)
+                val result = plateCaptureRepository.uploadCapture(
+                    bitmap = bitmap,
+                    plateNumber = plate.ifBlank { null },
+                )
+                result.fold(
+                    onSuccess = {
+                        snackbar.showSnackbar(
+                            if (plate.isNotBlank()) "Uploaded: $plate" else "Photo uploaded",
+                        )
+                    },
+                    onFailure = { snackbar.showSnackbar(it.message ?: "Upload failed") },
+                )
+            } catch (e: Exception) {
+                snackbar.showSnackbar(e.message ?: "Could not process photo")
+            }
         }
     }
 
     val previewView = remember(context) { PreviewView(context) }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted -> hasCameraPermission = granted }
-
-    LaunchedEffect(Unit) {
-        if (!hasCameraPermission) {
-            permissionLauncher.launch(android.Manifest.permission.CAMERA)
-        }
-    }
 
     LaunchedEffect(hasCameraPermission, lifecycleOwner) {
         if (!hasCameraPermission) return@LaunchedEffect
@@ -187,28 +174,37 @@ fun CaptureScreen(
                     onClick = {
                         val capture = imageCapture ?: return@FloatingActionButton
                         capture.takePicture(
-                            Executors.newSingleThreadExecutor(),
+                            captureExecutor,
                             object : ImageCapture.OnImageCapturedCallback() {
                                 override fun onCaptureSuccess(image: ImageProxy) {
-                                    val bitmap = imageProxyToBitmap(image)
+                                    val bitmap = CameraCaptureUtils.imageProxyToBitmap(image)
                                     image.close()
-                                    lastBitmap = bitmap
                                     scope.launch {
-                                        val plate = runOcr(bitmap)
-                                        val result = plateCaptureRepository.uploadCapture(
-                                            bitmap = bitmap,
-                                            plateNumber = plate.ifBlank { null },
-                                        )
-                                        result.fold(
-                                            onSuccess = {
-                                                snackbar.showSnackbar(
-                                                    if (plate.isNotBlank()) "Uploaded: $plate" else "Photo uploaded",
-                                                )
-                                            },
-                                            onFailure = {
-                                                snackbar.showSnackbar(it.message ?: "Upload failed")
-                                            },
-                                        )
+                                        if (bitmap == null) {
+                                            snackbar.showSnackbar("Could not process photo. Try again.")
+                                            return@launch
+                                        }
+                                        try {
+                                            lastBitmap = bitmap
+                                            val plate = PlateOcrRunner.runSimple(bitmap)
+                                            val result = plateCaptureRepository.uploadCapture(
+                                                bitmap = bitmap,
+                                                plateNumber = plate.ifBlank { null },
+                                            )
+                                            result.fold(
+                                                onSuccess = {
+                                                    snackbar.showSnackbar(
+                                                        if (plate.isNotBlank()) "Uploaded: $plate"
+                                                        else "Photo uploaded",
+                                                    )
+                                                },
+                                                onFailure = {
+                                                    snackbar.showSnackbar(it.message ?: "Upload failed")
+                                                },
+                                            )
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar(e.message ?: "Could not process photo")
+                                        }
                                     }
                                 }
 
@@ -242,7 +238,7 @@ fun CaptureScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Camera permission required")
                         Spacer(Modifier.height(12.dp))
-                        Button(onClick = { permissionLauncher.launch(android.Manifest.permission.CAMERA) }) {
+                        Button(onClick = cameraPermission.request) {
                             Text("Grant Permission")
                         }
                     }
@@ -253,6 +249,21 @@ fun CaptureScreen(
                         factory = { previewView },
                         modifier = Modifier.fillMaxSize(),
                     )
+
+                    cameraError?.let { msg ->
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(msg, color = MaterialTheme.colorScheme.error)
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(onClick = { pickPhotoLauncher.launch("image/*") }) {
+                                    Text("Upload photo instead")
+                                }
+                            }
+                        }
+                    }
 
                     if (uploading) {
                         Box(
@@ -314,8 +325,9 @@ fun CaptureScreen(
                             text = when {
                                 BuildConfig.TEST_RELAY_URL.isNotBlank() ->
                                     "E2E test mode → ${BuildConfig.TEST_RELAY_URL}"
+                                CloudinaryClient.isConfigured() -> "Cloudinary + Firestore sync"
                                 authRepository.isDemoMode -> "Demo mode (local only)"
-                                else -> "Firebase sync enabled"
+                                else -> "Firestore sync (configure Cloudinary for photos)"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
@@ -324,25 +336,5 @@ fun CaptureScreen(
                 }
             }
         }
-    }
-}
-
-private fun imageProxyToBitmap(image: ImageProxy): Bitmap {
-    val buffer: ByteBuffer = image.planes[0].buffer
-    val bytes = ByteArray(buffer.remaining())
-    buffer.get(bytes)
-    val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-    val matrix = Matrix().apply { postRotate(image.imageInfo.rotationDegrees.toFloat()) }
-    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-}
-
-private suspend fun runOcr(bitmap: Bitmap): String {
-    return try {
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val image = InputImage.fromBitmap(bitmap, 0)
-        val result = recognizer.process(image).await()
-        PlateOcr.extractPlate(result.text)
-    } catch (_: Exception) {
-        ""
     }
 }

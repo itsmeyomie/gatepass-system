@@ -1,75 +1,227 @@
 rules_version = '2';
 
+
+
 service cloud.firestore {
+
   match /databases/{database}/documents {
 
+
+
     function isSignedIn() {
+
       return request.auth != null;
+
     }
+
+
+
+    function userProfile() {
+
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+
+    }
+
+
+
+    function hasUserProfile() {
+
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+    }
+
+
 
     function userRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+
+      return userProfile().data.role;
+
     }
+
+
 
     function hasRole(role) {
-      return isSignedIn() && userRole() == role;
+
+      return hasUserProfile() && userRole() == role;
+
     }
+
+
+
+    function isItAdmin() {
+
+      return hasRole('IT Administrator');
+
+    }
+
+
 
     function hasAnyRole(roles) {
-      return isSignedIn() && userRole() in roles;
+
+      return hasUserProfile() && userRole() in roles;
+
     }
 
-    // User profiles. Only IT Administrators manage accounts.
+
+
+    // User profiles. IT Administrators manage accounts; users may update FCM tokens.
+
     match /users/{userId} {
+
       allow read: if isSignedIn();
-      allow write: if hasRole('IT Administrator');
+
+      allow create: if isItAdmin()
+
+        || (isSignedIn() && request.auth.uid == userId);
+
+      allow delete: if isItAdmin();
+
+      allow update: if isItAdmin()
+
+        || (isSignedIn()
+
+          && request.auth.uid == userId
+
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmTokens']));
+
     }
+
+
+
+    match /userInvites/{emailId} {
+
+      allow read: if isItAdmin()
+
+        || (isSignedIn() && request.auth.token.email == emailId);
+
+      allow create, update, delete: if isItAdmin();
+
+    }
+
+
 
     // Visitors: security registers/checks; departments update approval status.
+
     match /visitors/{docId} {
+
       allow read: if isSignedIn();
+
       allow create, update: if hasAnyRole(['Security Officer', 'Department Officer', 'Security Supervisor', 'IT Administrator']);
-      allow delete: if hasRole('IT Administrator');
+
+      allow delete: if isItAdmin();
+
     }
+
+
 
     // Approvals: created by security, actioned by department officers.
+
     match /approvals/{docId} {
+
       allow read: if isSignedIn();
-      allow create: if hasAnyRole(['Security Officer', 'IT Administrator']);
+
+      allow create: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+
       allow update: if hasAnyRole(['Department Officer', 'Security Supervisor', 'IT Administrator']);
+
     }
+
+
 
     // Vehicles managed by security.
+
     match /vehicles/{docId} {
+
       allow read: if isSignedIn();
+
       allow create, update: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-      allow delete: if hasRole('IT Administrator');
+
+      allow delete: if isItAdmin();
+
     }
+
+
 
     // Reference data.
+
     match /employees/{docId} {
+
       allow read: if isSignedIn();
+
       allow write: if hasAnyRole(['IT Administrator', 'Security Supervisor']);
+
     }
+
+
 
     match /suppliers/{docId} {
+
       allow read: if isSignedIn();
+
       allow write: if hasAnyRole(['IT Administrator', 'Security Supervisor']);
+
     }
+
+
 
     match /gatePasses/{docId} {
+
       allow read: if isSignedIn();
+
       allow create, update: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-      allow delete: if hasRole('IT Administrator');
+
+      allow delete: if isItAdmin();
+
     }
 
-    // Plate captures from Android field app — officers upload; supervisors review.
-    match /plateCaptures/{docId} {
-      allow read: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-      allow create: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator'])
-        && request.resource.data.capturedBy == request.auth.uid;
-      allow update: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-      allow delete: if hasRole('IT Administrator');
+
+
+    // Company fleet vehicles — IT Admin manages; security reads for gate checks.
+
+    match /companyCars/{docId} {
+
+      allow read: if isSignedIn();
+
+      allow create, update, delete: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+
     }
+
+
+
+    // Entry/exit audit log with plate and odometer captures.
+
+    match /companyCarLogs/{docId} {
+
+      allow read: if isSignedIn();
+
+      allow create: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator'])
+
+        && request.resource.data.capturedBy == request.auth.uid;
+
+      allow update, delete: if isItAdmin();
+
+    }
+
+
+
+    // Plate captures from Android field app — officers upload; supervisors review.
+
+    match /plateCaptures/{docId} {
+
+      allow read: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+
+      allow create: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator'])
+
+        && request.resource.data.capturedBy == request.auth.uid;
+
+      allow update: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+
+      allow delete: if isItAdmin();
+
+    }
+
   }
+
 }
+
+

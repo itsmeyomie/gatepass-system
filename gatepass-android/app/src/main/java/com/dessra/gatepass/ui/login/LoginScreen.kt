@@ -21,6 +21,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,13 +40,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.dessra.gatepass.data.AuthRepository
 import com.dessra.gatepass.data.DemoAuth
+import com.dessra.gatepass.ui.components.DessraBrandLogo
+import com.dessra.gatepass.ui.theme.GatePassColors
 import kotlinx.coroutines.launch
-
-private val Purple = Color(0xFF7C3AED)
-private val Pink = Color(0xFFE91E63)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -52,8 +57,10 @@ fun LoginScreen(
 ) {
     var email by remember { mutableStateOf(if (isDemoMode) "security@dessra.com" else "") }
     var password by remember { mutableStateOf(if (isDemoMode) AuthRepository.DEMO_PASSWORD else "") }
+    var showPassword by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var activateMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -64,10 +71,16 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.linearGradient(listOf(Purple, Pink)))
+                .background(GatePassColors.HeroGradient)
                 .padding(horizontal = 24.dp, vertical = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            DessraBrandLogo(
+                height = 72.dp,
+                onBrandBackground = true,
+                showCompanyName = true,
+            )
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "Dessra GatePass",
                 style = MaterialTheme.typography.headlineLarge,
@@ -96,6 +109,33 @@ fun LoginScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (!isDemoMode) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    FilterChip(
+                        selected = !activateMode,
+                        onClick = { activateMode = false },
+                        label = { Text("Sign In") },
+                    )
+                    FilterChip(
+                        selected = activateMode,
+                        onClick = { activateMode = true },
+                        label = { Text("Activate Account") },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                if (activateMode) {
+                    Text(
+                        text = "First login — use the email and password IT gave you.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
@@ -113,7 +153,15 @@ fun LoginScreen(
                 label = { Text("Password") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Icon(
+                            imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = if (showPassword) "Hide password" else "Show password",
+                        )
+                    }
+                },
                 shape = RoundedCornerShape(12.dp),
             )
 
@@ -129,7 +177,11 @@ fun LoginScreen(
                     loading = true
                     error = null
                     scope.launch {
-                        val result = authRepository.login(email, password)
+                        val result = if (activateMode && !isDemoMode) {
+                            authRepository.activateAccount(email, password)
+                        } else {
+                            authRepository.login(email, password)
+                        }
                         loading = false
                         result.fold(
                             onSuccess = { onLoggedIn() },
@@ -140,12 +192,12 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !loading,
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Purple),
+                colors = ButtonDefaults.buttonColors(containerColor = GatePassColors.Purple),
             ) {
                 if (loading) {
                     CircularProgressIndicator(modifier = Modifier.height(20.dp))
                 } else {
-                    Text("Sign In")
+                    Text(if (activateMode && !isDemoMode) "Activate Account" else "Sign In")
                 }
             }
 
@@ -171,7 +223,7 @@ fun LoginScreen(
                             text = "Field Officers",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Purple,
+                            color = GatePassColors.Purple,
                         )
                         Spacer(Modifier.height(6.dp))
                         FlowRow(
@@ -184,10 +236,26 @@ fun LoginScreen(
 
                         Spacer(Modifier.height(16.dp))
                         Text(
+                            text = "Administration",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = GatePassColors.Pink,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DemoChip("IT Admin", "admin@dessra.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
+                            DemoChip("Management", "management@dessra.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                        Text(
                             text = "Department Officers",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Pink,
+                            color = GatePassColors.Purple,
                         )
                         Spacer(Modifier.height(6.dp))
                         FlowRow(

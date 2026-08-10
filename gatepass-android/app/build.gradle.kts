@@ -5,6 +5,17 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+import java.util.Properties
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use { localProperties.load(it) }
+}
+
+fun configProp(name: String): String =
+    (localProperties.getProperty(name) ?: project.findProperty(name) as String?)?.trim().orEmpty()
+
 android {
     namespace = "com.dessra.gatepass"
     compileSdk = 35
@@ -17,9 +28,12 @@ android {
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"dessra-smart-gate\"")
-        val testRelayUrl = (project.findProperty("TEST_RELAY_URL") as String?) ?: ""
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"gatepass-management-syst-a177d\"")
+        val testRelayUrl = configProp("TEST_RELAY_URL")
         buildConfigField("String", "TEST_RELAY_URL", "\"$testRelayUrl\"")
+        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${configProp("CLOUDINARY_CLOUD_NAME")}\"")
+        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"${configProp("CLOUDINARY_UPLOAD_PRESET")}\"")
+        buildConfigField("String", "CLOUDINARY_FOLDER", "\"${configProp("CLOUDINARY_FOLDER")}\"")
     }
 
     buildTypes {
@@ -29,6 +43,8 @@ android {
         release {
             isMinifyEnabled = false
             buildConfigField("boolean", "USE_DEMO_MODE", "false")
+            // Sideload distribution: sign release with debug keystore until a release keystore is configured.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -78,7 +94,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")
-    implementation("com.google.firebase:firebase-storage-ktx")
+    implementation("com.google.firebase:firebase-messaging-ktx")
 
     implementation("androidx.camera:camera-camera2:1.4.1")
     implementation("androidx.camera:camera-lifecycle:1.4.1")

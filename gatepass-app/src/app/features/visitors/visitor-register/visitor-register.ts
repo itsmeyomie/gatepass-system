@@ -46,6 +46,10 @@ export class VisitorRegister {
     department: '',
     personVisited: '',
     vehiclePlate: '',
+    vehicleMake: '',
+    vehicleModel: '',
+    vehicleColor: '',
+    driverName: '',
   };
 
   onFileSelected(event: Event): void {
@@ -92,26 +96,37 @@ export class VisitorRegister {
     this.photoUrl.set(null);
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (!this.model.fullName || !this.model.idNumber || !this.model.purpose || !this.model.department || !this.model.personVisited) {
       return;
     }
     this.submitting.set(true);
-    const visitor = this.visitorService.register({
-      fullName: this.model.fullName,
-      idType: this.model.idType,
-      idNumber: this.model.idNumber,
-      company: this.model.company || undefined,
-      phone: this.model.phone || undefined,
-      email: this.model.email || undefined,
-      purpose: this.model.purpose,
-      department: this.model.department,
-      personVisited: this.model.personVisited,
-      vehiclePlate: this.model.vehiclePlate || undefined,
-      photoUrl: this.photoUrl() ?? undefined,
-      registeredBy: this.auth.currentUser()?.fullName ?? 'Unknown',
-    });
-    this.toast.success(`Visitor ${visitor.fullName} registered — approval routed.`);
-    this.router.navigate(['/visitors', visitor.id]);
+    try {
+      const visitor = await this.visitorService.register({
+        fullName: this.model.fullName,
+        idType: this.model.idType,
+        idNumber: this.model.idNumber,
+        company: this.model.company || undefined,
+        phone: this.model.phone || undefined,
+        email: this.model.email || undefined,
+        purpose: this.model.purpose,
+        department: this.model.department,
+        personVisited: this.model.personVisited,
+        vehiclePlate: this.model.vehiclePlate || undefined,
+        vehicleMake: this.model.vehicleMake || undefined,
+        vehicleModel: this.model.vehicleModel || undefined,
+        vehicleColor: this.model.vehicleColor || undefined,
+        driverName: this.model.driverName || undefined,
+        photoUrl: this.photoUrl() ?? undefined,
+        registeredBy: this.auth.currentUser()?.fullName ?? 'Unknown',
+      });
+      this.toast.success(`Visitor ${visitor.fullName} registered — approval routed.`);
+      this.router.navigate(['/visitors', visitor.id]);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not register visitor.';
+      this.toast.error(message);
+    } finally {
+      this.submitting.set(false);
+    }
   }
 }

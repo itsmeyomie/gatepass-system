@@ -1,24 +1,26 @@
-<div class="layout" [class.sidebar-open]="sidebarOpen()">
+<div class="layout" [class.sidebar-open]="sidebarOpen()" (wheel)="onLayoutWheel($event)">
   <!-- Sidebar -->
-  <aside class="sidebar">
+  <aside #sidebarEl class="sidebar" (click)="focusNavPane($event)">
     <div class="brand">
       <img src="/assets/dessra-logo.png" alt="Dessra Ventures" class="sidebar-logo" />
     </div>
 
     <nav
-      class="nav"
-      role="menubar"
-      aria-label="Main navigation"
+      #navPane
+      class="nav scroll-region sidebar-nav"
+      role="navigation"
+      aria-label="Main navigation — mouse wheel or arrow keys scroll this menu"
+      tabindex="0"
       (keydown)="onNavKeydown($event)"
+      (focus)="onNavPaneFocus()"
     >
       @for (item of navItems(); track item.path; let i = $index) {
         <a
           #navLink
           class="nav-link"
-          role="menuitem"
           [routerLink]="item.path"
           routerLinkActive="active"
-          [tabindex]="focusedNavIndex() === i ? 0 : -1"
+          [tabindex]="navPaneFocused() ? -1 : (focusedNavIndex() === i ? 0 : -1)"
           (focus)="onNavFocus(i)"
           (click)="closeSidebar()"
         >
@@ -31,7 +33,16 @@
     </nav>
 
     <div class="sidebar-footer">
+      <button
+        type="button"
+        class="sidebar-logout"
+        (click)="logout()"
+        [disabled]="loggingOut()"
+      >
+        {{ loggingOut() ? 'Signing out…' : 'Sign out' }}
+      </button>
       <p>Dessra Ventures Ltd</p>
+      <p class="nav-scroll-hint">Tip: hover menu · scroll wheel or ↑↓ keys</p>
       <p class="muted-foot">v1.0 · 2026</p>
     </div>
   </aside>
@@ -62,13 +73,26 @@
           class="btn btn-ghost btn-sm logout-btn"
           (click)="logout()"
           [disabled]="loggingOut()"
+          aria-label="Sign out"
         >
-          {{ loggingOut() ? '…' : 'Logout' }}
+          <span class="logout-label">{{ loggingOut() ? '…' : 'Logout' }}</span>
+          <svg class="logout-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"
+              fill="currentColor"
+            />
+          </svg>
         </button>
       </div>
     </header>
 
-    <main class="content">
+    <main
+      #contentPane
+      class="content scroll-region"
+      tabindex="-1"
+      aria-label="Page content"
+      (keydown)="onContentKeydown($event)"
+    >
       <router-outlet />
     </main>
   </div>

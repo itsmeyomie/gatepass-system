@@ -39,13 +39,24 @@
   </section>
 
   <!-- Sign-in form -->
-  <section class="auth-form">
+  <section class="auth-form scroll-region">
     <div class="form-card">
       <div class="form-head">
-        <h2>Sign in</h2>
-        <p class="muted">Access your role-based smart gate console.</p>
+        <h2>{{ mode() === 'activate' ? 'Activate account' : 'Sign in' }}</h2>
+        <p class="muted">
+          @if (mode() === 'activate') {
+            First login after IT created your account — use the email and password they gave you.
+          } @else {
+            Access your role-based smart gate console. First time? Use <strong>Activate Account</strong> instead of Sign In.
+          }
+        </p>
         @if (isDemoMode()) {
           <span class="demo-badge">Demo Mode</span>
+        } @else {
+          <div class="mode-tabs">
+            <button type="button" class="mode-tab" [class.active]="mode() === 'signin'" (click)="setMode('signin')">Sign In</button>
+            <button type="button" class="mode-tab" [class.active]="mode() === 'activate'" (click)="setMode('activate')">Activate Account</button>
+          </div>
         }
       </div>
 
@@ -105,9 +116,9 @@
         <button type="submit" class="btn btn-primary btn-block btn-signin" [disabled]="loading()">
           @if (loading()) {
             <span class="btn-spinner"></span>
-            Signing in…
+            {{ mode() === 'activate' ? 'Activating…' : 'Signing in…' }}
           } @else {
-            Sign In
+            {{ mode() === 'activate' ? 'Activate Account' : 'Sign In' }}
           }
         </button>
       </form>

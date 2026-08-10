@@ -3,9 +3,11 @@ import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { CloudinaryService } from '../../../core/services/cloudinary.service';
 import { CompanyCarService } from '../../../core/services/company-car.service';
 import { GatePassService } from '../../../core/services/gate-pass.service';
 import { OdometerOcrService } from '../../../core/services/odometer-ocr.service';
+import { PlateRecognitionService } from '../../../core/services/plate-recognition.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { MileageEvent } from '../../../core/models';
 import { ImageCapturePanel } from '../../../shared/image-capture-panel/image-capture-panel';
@@ -21,6 +23,8 @@ export class CompanyCarMileage {
   private readonly fleet = inject(CompanyCarService);
   private readonly passes = inject(GatePassService);
   private readonly ocr = inject(OdometerOcrService);
+  private readonly plateOcr = inject(PlateRecognitionService);
+  private readonly cloudinary = inject(CloudinaryService);
   private readonly toast = inject(ToastService);
 
   readonly mileageEvent = MileageEvent;
@@ -29,7 +33,12 @@ export class CompanyCarMileage {
   readonly driverName = signal('');
   readonly destination = signal('');
   readonly currentKm = signal<number | null>(null);
-  readonly photoUrl = signal<string | null>(null);
+  readonly capturedPlate = signal('');
+  readonly platePhotoUrl = signal<string | null>(null);
+  readonly odometerPhotoUrl = signal<string | null>(null);
+  readonly scanningPlate = signal(false);
+  readonly plateScanProgress = signal(0);
+  readonly plateOcrHint = signal('');
   readonly scanning = signal(false);
   readonly scanProgress = signal(0);
   readonly ocrHint = signal('');
@@ -49,8 +58,17 @@ export class CompanyCarMileage {
 
   readonly awaitingExitPass = computed(() => {
     const id = this.selectedCarId();
-    return id ? this.passes.findAwaitingExitPass(id) : undefined;
+    return id ? this.passes.activePassForCar(id) : undefined;
   });
+
+  readonly hasPassHistory = computed(() => {
+    const id = this.selectedCarId();
+    return id ? this.passes.hasAnyPassHistory(id) : false;
+  });
+
+  readonly entryEnabled = computed(() => !this.awaitingExitPass());
+
+  readonly exitEnabled = computed(() => !!this.awaitingExitPass() || !this.hasPassHistory());
 
   readonly lastReading = computed(() => this.selectedCar()?.lastOdometerKm ?? 0);
 
@@ -59,10 +77,17 @@ export class CompanyCarMileage {
     return pass ? this.passes.lastEntryMileage(pass) : null;
   });
 
+  readonly plateMismatch = computed(() => {
+    const car = this.selectedCar();
+    const plate = this.capturedPlate();
+    return car && plate ? !this.fleet.platesMatch(car.plateNumber, plate) : false;
+  });
+
   onCarChange(): void {
     const car = this.selectedCar();
     if (!car) return;
     this.currentKm.set(car.lastOdometerKm);
+    this.capturedPlate.set(car.plateNumber);
     if (this.awaitingExitPass()) {
       this.eventType.set(MileageEvent.Exit);
     } else {
@@ -80,9 +105,38 @@ export class CompanyCarMileage {
     }
   }
 
-  onImageCaptured(dataUrl: string): void {
-    this.photoUrl.set(dataUrl);
-    this.runOcr(dataUrl);
+  onPlateImageCaptured(dataUrl: string): void {
+    this.platePhotoUrl.set(dataUrl);
+    void this.runPlateOcr(dataUrl);
+  }
+
+  onOdometerImageCaptured(dataUrl: string): void {
+    this.odometerPhotoUrl.set(dataUrl);
+    void this.runOcr(dataUrl);
+  }
+
+  private async runPlateOcr(image: string): Promise<void> {
+    this.scanningPlate.set(true);
+    this.plateScanProgress.set(0);
+    this.plateOcrHint.set('Reading number plate…');
+    try {
+      const result = await this.plateOcr.recognize(image, (pct) => this.plateScanProgress.set(pct));
+      if (result.plate) {
+        this.capturedPlate.set(result.plate);
+        this.plateOcrHint.set(`Detected ${result.plate} (${result.confidence}% confidence)`);
+        const matched = this.fleet.findByPlate(result.plate);
+        if (matched) {
+          this.selectedCarId.set(matched.id);
+          this.onCarChange();
+        }
+      } else {
+        this.plateOcrHint.set('Could not read plate — enter manually.');
+      }
+    } catch {
+      this.plateOcrHint.set('Plate OCR failed. Enter the plate manually.');
+    } finally {
+      this.scanningPlate.set(false);
+    }
   }
 
   private async runOcr(image: string): Promise<void> {
@@ -104,7 +158,7 @@ export class CompanyCarMileage {
     }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     const carId = this.selectedCarId();
     const car = this.selectedCar();
     const km = this.currentKm();
@@ -120,71 +174,120 @@ export class CompanyCarMileage {
       this.toast.warning(`Reading cannot be less than last recorded (${car.lastOdometerKm} km).`);
       return;
     }
+    if (!this.capturedPlate().trim()) {
+      this.toast.warning('Capture or enter the number plate.');
+      return;
+    }
+    if (!this.fleet.platesMatch(car.plateNumber, this.capturedPlate())) {
+      this.toast.warning(`Plate must match fleet vehicle (${car.plateNumber}).`);
+      return;
+    }
+    if (!this.platePhotoUrl()) {
+      this.toast.warning('Take a plate photo before submitting.');
+      return;
+    }
 
     const recordedBy = this.auth.currentUser()?.fullName ?? 'System';
     const authorizedBy = recordedBy;
-    const photo = this.photoUrl() ?? undefined;
 
     this.submitting.set(true);
 
-    if (this.eventType() === MileageEvent.Exit) {
-      const pass = this.awaitingExitPass();
-      if (!pass) {
-        this.toast.warning('No active entry found for this car. Record entry first.');
-        this.submitting.set(false);
-        return;
-      }
-      const entryKm = this.passes.lastEntryMileage(pass);
-      if (entryKm != null && km < entryKm) {
-        this.toast.warning(`Exit reading must be at least ${entryKm} km (entry reading).`);
-        this.submitting.set(false);
-        return;
-      }
-      if (!this.passes.recordExitMileage(pass.id, km, recordedBy, photo)) {
-        this.toast.error('Could not record exit mileage.');
-        this.submitting.set(false);
-        return;
-      }
-      const trip = Math.round((km - (entryKm ?? km)) * 10) / 10;
-      this.toast.success(`Exit recorded. Trip: ${trip} km · Cumulative updated.`);
-    } else {
-      if (this.awaitingExitPass()) {
-        this.toast.warning('This car is already inside. Record exit mileage first.');
-        this.submitting.set(false);
-        return;
-      }
-      if (!this.driverName().trim()) {
-        this.toast.warning('Enter the driver name for entry.');
-        this.submitting.set(false);
-        return;
-      }
-      this.passes.issueCompanyCarEntry({
-        carId,
-        holderName: this.driverName().trim(),
-        driverName: this.driverName().trim(),
-        department: car.department,
-        plateNumber: car.plateNumber,
-        destination: this.destination().trim() || undefined,
-        odometerKm: km,
-        authorizedBy,
-        recordedBy,
-        photoDataUrl: photo,
-      });
-      this.toast.success('Entry mileage recorded. Gate pass issued.');
-    }
+    try {
+      const plateUrl = await this.uploadPhoto(this.platePhotoUrl(), 'dessra-gatepass/plates');
+      const odometerUrl = await this.uploadPhoto(this.odometerPhotoUrl(), 'dessra-gatepass/odometer');
 
-    this.resetForm(carId);
-    this.submitting.set(false);
+      if (this.eventType() === MileageEvent.Exit) {
+        const pass = this.awaitingExitPass();
+        if (pass) {
+          const entryKm = this.passes.lastEntryMileage(pass);
+          if (entryKm != null && km < entryKm) {
+            this.toast.warning(`Exit reading must be at least ${entryKm} km (entry reading).`);
+            return;
+          }
+          const ok = await this.passes.recordExitMileage(pass.id, km, recordedBy, {
+            capturedPlateNumber: this.capturedPlate().trim(),
+            platePhotoUrl: plateUrl,
+            odometerPhotoUrl: odometerUrl,
+          });
+          if (!ok) {
+            this.toast.error('Could not record exit mileage.');
+            return;
+          }
+          const trip = Math.round((km - (entryKm ?? km)) * 10) / 10;
+          this.toast.success(`Exit recorded. Trip: ${trip} km · Cumulative updated.`);
+        } else if (!this.hasPassHistory()) {
+          const ok = await this.passes.recordInitialExitMileage({
+            carId,
+            odometerKm: km,
+            recordedBy,
+            capturedPlateNumber: this.capturedPlate().trim(),
+            platePhotoUrl: plateUrl,
+            odometerPhotoUrl: odometerUrl,
+          });
+          if (!ok) {
+            this.toast.error('Could not record exit mileage.');
+            return;
+          }
+          const trip = Math.round((km - car.lastOdometerKm) * 10) / 10;
+          this.toast.success(`Exit recorded. Trip: ${trip} km · Cumulative updated.`);
+        } else {
+          this.toast.warning('No active entry found for this car. Record entry first.');
+          return;
+        }
+      } else {
+        if (this.awaitingExitPass()) {
+          this.toast.warning('This car is already inside. Record exit mileage first.');
+          return;
+        }
+        if (!this.driverName().trim()) {
+          this.toast.warning('Enter the driver name for entry.');
+          return;
+        }
+        await this.passes.issueCompanyCarEntry({
+          carId,
+          holderName: this.driverName().trim(),
+          driverName: this.driverName().trim(),
+          department: car.department,
+          plateNumber: car.plateNumber,
+          destination: this.destination().trim() || undefined,
+          odometerKm: km,
+          authorizedBy,
+          recordedBy,
+          capturedPlateNumber: this.capturedPlate().trim(),
+          platePhotoUrl: plateUrl,
+          odometerPhotoUrl: odometerUrl,
+        });
+        this.toast.success('Entry mileage recorded. Gate pass issued.');
+      }
+
+      this.resetForm(carId);
+    } catch (err) {
+      this.toast.error(err instanceof Error ? err.message : 'Could not save record.');
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  private async uploadPhoto(dataUrl: string | null, folder: string): Promise<string | undefined> {
+    if (!dataUrl) return undefined;
+    if (this.cloudinary.enabled()) {
+      const result = await this.cloudinary.uploadDataUrl(dataUrl, folder);
+      return result.imageUrl;
+    }
+    return dataUrl;
   }
 
   private resetForm(keepCarId: string): void {
     const car = this.fleet.getById(keepCarId);
-    this.photoUrl.set(null);
+    this.platePhotoUrl.set(null);
+    this.odometerPhotoUrl.set(null);
+    this.plateOcrHint.set('');
     this.ocrHint.set('');
     this.destination.set('');
     this.driverName.set('');
     this.currentKm.set(car?.lastOdometerKm ?? null);
-    if (this.passes.findAwaitingExitPass(keepCarId)) {
+    this.capturedPlate.set(car?.plateNumber ?? '');
+    if (this.passes.activePassForCar(keepCarId)) {
       this.eventType.set(MileageEvent.Exit);
     } else {
       this.eventType.set(MileageEvent.Entry);

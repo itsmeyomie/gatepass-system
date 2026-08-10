@@ -19,12 +19,18 @@ export class Login {
   email = '';
   password = '';
   rememberMe = true;
+  readonly mode = signal<'signin' | 'activate'>('signin');
   readonly showPassword = signal(false);
 
   readonly error = signal<string | null>(null);
   readonly loading = this.auth.loading;
   readonly demoAccounts = this.auth.demoAccounts;
   readonly isDemoMode = this.auth.isDemoMode;
+
+  setMode(next: 'signin' | 'activate'): void {
+    this.mode.set(next);
+    this.error.set(null);
+  }
 
   async submit(): Promise<void> {
     this.error.set(null);
@@ -33,18 +39,23 @@ export class Login {
       return;
     }
 
-    const result = await this.auth.login(this.email, this.password, this.rememberMe);
+    const result =
+      this.mode() === 'activate'
+        ? await this.auth.activateAccount(this.email, this.password, this.rememberMe)
+        : await this.auth.login(this.email, this.password, this.rememberMe);
+
     if (result.ok) {
       const redirect = this.route.snapshot.queryParamMap.get('redirect') ?? '/dashboard';
       await this.router.navigateByUrl(redirect);
     } else {
-      this.error.set(result.error ?? 'Unable to sign in.');
+      this.error.set(result.error ?? 'Unable to continue.');
     }
   }
 
   async quickPick(user: AppUser): Promise<void> {
     this.email = user.email;
     this.password = AuthService.DEMO_PASSWORD;
+    this.setMode('signin');
     await this.submit();
   }
 

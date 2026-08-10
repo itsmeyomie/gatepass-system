@@ -10,8 +10,9 @@ export class ResourceCenter {
   readonly isDemoMode = inject(AuthService).isDemoMode;
   readonly apkUrl = '/downloads/dessra-gatepass-android.apk';
   readonly apkFileName = 'dessra-gatepass-android.apk';
-  readonly apkVersion = '1.0.0 debug';
-  readonly apkFileSize = '65.1 MB';
+  readonly apkVersion =
+    '1.0.0 (Company car plate + odometer, Firestore fleet, gate desk status, plate OCR, live captures, password toggle)';
+  readonly apkFileSize = '67.6 MB';
 
   readonly installOpen = signal(false);
 

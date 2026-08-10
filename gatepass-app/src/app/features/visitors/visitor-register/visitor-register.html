@@ -40,6 +40,22 @@
         <label>Vehicle Plate (if any)</label>
         <input name="vehiclePlate" [(ngModel)]="model.vehiclePlate" placeholder="e.g. KDP 192V" />
       </div>
+      <div class="form-field">
+        <label>Vehicle Make</label>
+        <input name="vehicleMake" [(ngModel)]="model.vehicleMake" placeholder="e.g. Toyota" />
+      </div>
+      <div class="form-field">
+        <label>Vehicle Model</label>
+        <input name="vehicleModel" [(ngModel)]="model.vehicleModel" placeholder="e.g. Hilux" />
+      </div>
+      <div class="form-field">
+        <label>Vehicle Colour</label>
+        <input name="vehicleColor" [(ngModel)]="model.vehicleColor" placeholder="e.g. White" />
+      </div>
+      <div class="form-field full">
+        <label>Driver Name (if different from visitor)</label>
+        <input name="driverName" [(ngModel)]="model.driverName" placeholder="Optional" />
+      </div>
     </div>
   </div>
 

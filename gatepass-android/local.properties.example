@@ -1,0 +1,8 @@
+# Cloudinary (optional — for plate photo uploads without Firebase Storage)
+# Get these from https://console.cloudinary.com/
+# CLOUDINARY_CLOUD_NAME=your_cloud_name
+# CLOUDINARY_UPLOAD_PRESET=your_unsigned_preset
+# CLOUDINARY_FOLDER=dessra-gatepass/plates
+
+# E2E Wi-Fi test relay (debug only)
+# TEST_RELAY_URL=http://192.168.100.110:3456

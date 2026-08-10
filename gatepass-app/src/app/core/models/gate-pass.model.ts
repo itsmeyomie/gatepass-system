@@ -49,7 +49,13 @@ export interface MileageRecord {
   recordedBy: string;
   /** Distance driven since the matching entry (set on exit). */
   tripKm?: number;
-  /** Photo of the odometer dashboard (data URL). */
+  /** Plate number captured at gate (OCR or manual). */
+  capturedPlateNumber?: string;
+  /** Plate photo URL (Cloudinary or data URL). */
+  platePhotoUrl?: string;
+  /** Odometer dashboard photo URL (Cloudinary or data URL). */
+  odometerPhotoUrl?: string;
+  /** @deprecated Use odometerPhotoUrl */
   photoDataUrl?: string;
 }
 

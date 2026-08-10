@@ -1,6 +1,31 @@
 :host { display: block; }
 
 .add-card { margin-bottom: 16px; }
+
+.activation-guide {
+  margin-bottom: 20px;
+  background: var(--gradient-brand-soft);
+  border-color: rgba(124, 58, 237, 0.25);
+}
+.activation-guide h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  color: var(--color-purple-dark);
+}
+.activation-guide ol {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.activation-guide li strong {
+  color: var(--color-purple);
+}
+
 .form-footer { margin-top: 16px; display: flex; justify-content: flex-end; }
 .hint { font-size: 0.78rem; margin-top: 12px; }
 .hint code {

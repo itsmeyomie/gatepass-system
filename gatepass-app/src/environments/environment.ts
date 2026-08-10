@@ -11,16 +11,23 @@
  */
 export const environment = {
   production: false,
-  useMockData: true,
+  useMockData: false,
   testMode: false,
   testRelayUrl: '',
+  /** Optional: only these emails may become the first IT Administrator. Empty = first login when no users exist. */
+  bootstrapAdminEmails: [] as string[],
+  cloudinary: {
+    cloudName: '',
+    uploadPreset: '',
+    folder: 'dessra-gatepass/plates',
+  },
   firebase: {
-    apiKey: 'YOUR_API_KEY',
-    authDomain: 'dessra-smart-gate.firebaseapp.com',
-    projectId: 'dessra-smart-gate',
-    storageBucket: 'dessra-smart-gate.appspot.com',
-    messagingSenderId: 'YOUR_SENDER_ID',
-    appId: 'YOUR_APP_ID',
-    measurementId: 'YOUR_MEASUREMENT_ID',
+    apiKey: 'AIzaSyBCj6dOsM1dsaLInWx_EUVvzKLCgU7sYBY',
+    authDomain: 'gatepass-management-syst-a177d.firebaseapp.com',
+    projectId: 'gatepass-management-syst-a177d',
+    storageBucket: 'gatepass-management-syst-a177d.firebasestorage.app',
+    messagingSenderId: '275335105623',
+    appId: '1:275335105623:web:4981ab64b9415cca7c2712',
+    measurementId: 'G-SZMYNX2X0T',
   },
 };

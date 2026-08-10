@@ -7,7 +7,6 @@ import android.util.Base64
 import com.dessra.gatepass.BuildConfig
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.util.UUID
 
 class PlateCaptureRepository(
     private val context: Context,
@@ -24,9 +22,10 @@ class PlateCaptureRepository(
     private val prefs = context.getSharedPreferences("gatepass_captures", Context.MODE_PRIVATE)
     private val testRelayUrl: String = BuildConfig.TEST_RELAY_URL.trim()
     private val useTestRelay: Boolean = testRelayUrl.isNotEmpty()
+    private val useCloudinary: Boolean = CloudinaryClient.isConfigured()
 
-    private val firestore: FirebaseFirestore? = if (authRepository.isDemoMode && !useTestRelay) null else FirebaseFirestore.getInstance()
-    private val storage: FirebaseStorage? = if (authRepository.isDemoMode && !useTestRelay) null else FirebaseStorage.getInstance()
+    private val firestore: FirebaseFirestore? =
+        if (authRepository.isDemoMode && !useTestRelay && !useCloudinary) null else FirebaseFirestore.getInstance()
 
     private val _captures = MutableStateFlow<List<PlateCapture>>(emptyList())
     val captures: StateFlow<List<PlateCapture>> = _captures.asStateFlow()
@@ -40,7 +39,7 @@ class PlateCaptureRepository(
 
     fun refreshCaptures() {
         val user = authRepository.currentUser.value ?: return
-        if (authRepository.isDemoMode) {
+        if (authRepository.isDemoMode && !useCloudinary) {
             _captures.value = readDemoCaptures(user.uid)
         }
     }
@@ -66,8 +65,13 @@ class PlateCaptureRepository(
                 ).onSuccess { capture ->
                     _captures.value = listOf(capture) + _captures.value
                 }
+                useCloudinary -> uploadToCloudinary(user, bitmap, plateNumber, ocrConfidence)
                 authRepository.isDemoMode -> Result.success(saveDemoCapture(user, bitmap, plateNumber, ocrConfidence))
-                else -> uploadToFirebase(user, bitmap, plateNumber, ocrConfidence)
+                else -> Result.failure(
+                    IllegalStateException(
+                        "Photo upload not configured. Add Cloudinary settings to local.properties or use demo mode.",
+                    ),
+                )
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -76,29 +80,19 @@ class PlateCaptureRepository(
         }
     }
 
-    private suspend fun uploadToFirebase(
+    private suspend fun uploadToCloudinary(
         user: AppUser,
         bitmap: Bitmap,
         plateNumber: String?,
         ocrConfidence: Float?,
     ): Result<PlateCapture> {
         val fs = firestore ?: return Result.failure(IllegalStateException("Firestore unavailable"))
-        val st = storage ?: return Result.failure(IllegalStateException("Storage unavailable"))
 
-        val filename = "${System.currentTimeMillis()}_${UUID.randomUUID()}.jpg"
-        val storagePath = "plate-captures/${user.uid}/$filename"
-
-        val baos = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, baos)
-        val bytes = baos.toByteArray()
-
-        val ref = st.reference.child(storagePath)
-        ref.putBytes(bytes).await()
-        val imageUrl = ref.downloadUrl.await().toString()
+        val upload = CloudinaryClient.uploadBitmap(bitmap).getOrElse { return Result.failure(it) }
 
         val docData = hashMapOf(
-            "imageUrl" to imageUrl,
-            "storagePath" to storagePath,
+            "imageUrl" to upload.imageUrl,
+            "storagePath" to upload.storagePath,
             "plateNumber" to plateNumber,
             "capturedBy" to user.uid,
             "capturedByName" to user.fullName,
@@ -111,8 +105,8 @@ class PlateCaptureRepository(
         val docRef = fs.collection("plateCaptures").add(docData).await()
         val capture = PlateCapture(
             id = docRef.id,
-            imageUrl = imageUrl,
-            storagePath = storagePath,
+            imageUrl = upload.imageUrl,
+            storagePath = upload.storagePath,
             plateNumber = plateNumber,
             capturedBy = user.uid,
             capturedByName = user.fullName,

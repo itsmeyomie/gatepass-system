@@ -25,10 +25,28 @@
       ]
     },
     {
-      "collectionGroup": "plateCaptures",
+      "collectionGroup": "gatePasses",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "capturedAt", "order": "DESCENDING" }
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "issuedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "companyCarLogs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "carId", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "users",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "role", "order": "ASCENDING" },
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "department", "order": "ASCENDING" }
       ]
     }
   ],

@@ -6,8 +6,10 @@ export interface CompanyCar {
   plateNumber: string;
   make: string;
   model?: string;
+  color?: string;
   department?: string;
   /** Last recorded odometer reading (km). */
   lastOdometerKm: number;
   active: boolean;
+  lastUpdated?: Date;
 }

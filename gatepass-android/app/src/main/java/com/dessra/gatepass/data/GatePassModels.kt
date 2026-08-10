@@ -27,6 +27,13 @@ data class MileageRecord(
     val recordedAt: Date,
     val recordedBy: String,
     val tripKm: Double? = null,
+    /** Captured plate number at gate (OCR or manual). */
+    val capturedPlateNumber: String? = null,
+    /** Plate photo URL (Cloudinary) or local path. */
+    val platePhotoUrl: String? = null,
+    /** Odometer dashboard photo URL or local path. */
+    val odometerPhotoUrl: String? = null,
+    @Deprecated("Use odometerPhotoUrl")
     val localPhotoPath: String? = null,
 )
 
@@ -35,9 +42,11 @@ data class CompanyCar(
     val plateNumber: String,
     val make: String,
     val model: String? = null,
+    val color: String? = null,
     val department: String? = null,
     val lastOdometerKm: Double,
     val active: Boolean = true,
+    val lastUpdated: Date? = null,
 )
 
 data class GatePass(

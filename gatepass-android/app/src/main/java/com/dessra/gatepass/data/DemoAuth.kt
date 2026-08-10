@@ -14,6 +14,7 @@ object DemoAuth {
         AppUser("u_ict", "Brian Mutua", "ict@dessra.com", "Department Officer", "ICT"),
         AppUser("u_operations", "Faith Njeri", "operations@dessra.com", "Department Officer", "Operations"),
         AppUser("u_warehouse", "Samuel Barasa", "warehouse@dessra.com", "Department Officer", "Warehouse"),
+        AppUser("u_management", "Grace Wanjiku", "management@dessra.com", "Management"),
     )
 
     val departmentOfficerAccounts: List<AppUser> = demoUsers.filter { it.role == "Department Officer" }
@@ -23,6 +24,7 @@ object DemoAuth {
         "Security Supervisor",
         "IT Administrator",
         "Department Officer",
+        "Management",
     )
 
     fun login(email: String, password: String): Result<AppUser> {

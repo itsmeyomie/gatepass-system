@@ -38,10 +38,16 @@
           }
         </div>
 
-        @if (a.decision === 'Pending' && canDecide()) {
+        @if (canAction(a)) {
+          @if (isReleaseFromHold(a)) {
+            <p class="hold-note">On hold — release with a final decision for security at the gate.</p>
+          }
           <input class="remark-input" placeholder="Optional remarks…" (input)="setRemark(a.id, $event)" />
           <div class="ap-actions">
             <button class="btn btn-success btn-sm" (click)="approve(a)">Approve</button>
+            @if (canHold(a)) {
+              <button class="btn btn-warning btn-sm" (click)="hold(a)">Hold</button>
+            }
             <button class="btn btn-danger btn-sm" (click)="reject(a)">Reject</button>
           </div>
         }

@@ -1,11 +1,31 @@
 <div class="page-header">
   <div>
     <h1>User Management</h1>
-    <p class="subtitle">Create, edit, activate and delete system accounts</p>
+    <p class="subtitle">Create accounts for department heads, security, and IT — then users activate on web or Android</p>
   </div>
   <button class="btn btn-primary" type="button" (click)="toggleForm()">
     {{ showForm() ? 'Close' : '+ Add User' }}
   </button>
+</div>
+
+<div class="activation-guide card">
+  <h3>How to activate a user for the app</h3>
+  <ol>
+    <li>
+      <strong>IT Admin (you):</strong> Click <strong>+ Add User</strong> above — enter name, email, role, department (if dept officer), and a <strong>password</strong>.
+      Share that email + password with the person.
+    </li>
+    <li>
+      <strong>New user — Web:</strong> Open the login page → choose <strong>Activate Account</strong> → enter the same email and password → Sign in.
+    </li>
+    <li>
+      <strong>New user — Android app:</strong> Open Dessra GatePass → tap <strong>Activate Account</strong> → same email and password.
+    </li>
+    <li>
+      Status shows <strong>Awaiting activation</strong> until they complete step 2 or 3, then <strong>Active</strong>.
+      Use <strong>Activate / Deactivate</strong> in the table below to enable or block an existing account.
+    </li>
+  </ol>
 </div>
 
 @if (showForm()) {
@@ -16,6 +36,10 @@
       <div class="form-field"><label>Email</label><input type="email" [(ngModel)]="newUser.email" /></div>
       <div class="form-field"><label>Role</label><select [(ngModel)]="newUser.role">@for (r of roles; track r) { <option [value]="r">{{ r }}</option> }</select></div>
       <div class="form-field"><label>Phone</label><input [(ngModel)]="newUser.phone" /></div>
+      <div class="form-field">
+        <label>Password *</label>
+        <input type="password" [(ngModel)]="newUser.password" placeholder="Min. 6 characters" autocomplete="new-password" />
+      </div>
       @if (isDepartmentOfficer(newUser.role)) {
         <div class="form-field">
           <label>Department</label>
@@ -28,18 +52,26 @@
         </div>
       }
     </div>
-    <div class="form-footer"><button class="btn btn-primary" type="button" (click)="addUser()">Create Account</button></div>
+    <div class="form-footer"><button class="btn btn-primary" type="button" [disabled]="saving()" (click)="addUser()">{{ saving() ? 'Creating…' : 'Create Account' }}</button></div>
   </div>
 }
 
-@if (editing(); as user) {
-  <div class="card add-card edit-card">
+@if (editDraft(); as user) {
+  <div id="edit-user-panel" class="card add-card edit-card">
     <div class="card-header"><span class="card-title">Edit User — {{ user.fullName }}</span></div>
     <div class="form-grid">
       <div class="form-field"><label>Full Name</label><input [(ngModel)]="user.fullName" /></div>
-      <div class="form-field"><label>Email</label><input type="email" [(ngModel)]="user.email" /></div>
+      <div class="form-field"><label>Email</label><input type="email" [(ngModel)]="user.email" [readonly]="usersApi.isPendingInvite(user.uid)" /></div>
       <div class="form-field"><label>Role</label><select [(ngModel)]="user.role">@for (r of roles; track r) { <option [value]="r">{{ r }}</option> }</select></div>
       <div class="form-field"><label>Phone</label><input [(ngModel)]="user.phone" /></div>
+      @if (!usersApi.isPendingInvite(user.uid)) {
+        <div class="form-field">
+          <label>New password</label>
+          <input type="password" [(ngModel)]="user.newPassword" placeholder="Leave blank to keep current" autocomplete="new-password" />
+        </div>
+      } @else {
+        <p class="hint muted">Pending invite — password was set when the account was created.</p>
+      }
       @if (isDepartmentOfficer(user.role)) {
         <div class="form-field">
           <label>Department</label>
@@ -53,7 +85,7 @@
       }
     </div>
     <div class="form-footer">
-      <button class="btn btn-primary" type="button" (click)="saveEdit()">Save Changes</button>
+      <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="saveEdit()">{{ saving() ? 'Saving…' : 'Save Changes' }}</button>
       <button class="btn btn-outline" type="button" (click)="cancelEdit()">Cancel</button>
     </div>
   </div>
@@ -76,7 +108,7 @@
             <td>{{ u.email }}</td>
             <td><span class="role-pill">{{ u.role }}</span></td>
             <td>{{ u.department || '—' }}</td>
-            <td><app-status-badge [status]="u.active ? 'Active' : 'Revoked'" /></td>
+            <td><app-status-badge [status]="usersApi.isPendingInvite(u.uid) ? 'Awaiting activation' : (u.active ? 'Active' : 'Revoked')" /></td>
             <td>{{ u.createdAt | date: 'mediumDate' }}</td>
             <td class="actions-cell">
               <button class="btn btn-ghost btn-sm" type="button" (click)="startEdit(u)">Edit</button>
