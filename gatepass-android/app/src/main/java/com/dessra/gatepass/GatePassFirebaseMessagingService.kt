@@ -12,7 +12,7 @@ import com.google.firebase.messaging.RemoteMessage
 class GatePassFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
-        val title = message.notification?.title ?: message.data["title"] ?: "Dessra GatePass"
+        val title = message.notification?.title ?: message.data["title"] ?: "Upstack Smart Gate"
         val body = message.notification?.body ?: message.data["body"] ?: "New update"
         showNotification(title, body)
     }

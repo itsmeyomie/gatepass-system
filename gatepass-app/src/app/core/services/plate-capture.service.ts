@@ -1,16 +1,10 @@
-import { Injectable, DestroyRef, inject, signal } from '@angular/core';
-import {
-  Firestore,
-  collection,
-  doc,
-  onSnapshot,
-  orderBy,
-  query,
-  updateDoc,
-} from '@angular/fire/firestore';
+import { Injectable, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Firestore, onSnapshot, orderBy, query, updateDoc } from '@angular/fire/firestore';
 import { PlateCapture, PlateCaptureStatus } from '../models/plate-capture.model';
 import { environment } from '../../../environments/environment';
 import { ToastService } from './toast.service';
+import { OrgContextService } from './org-context.service';
+import { orgCollection, orgDoc } from '../utils/org-path.util';
 
 const DEMO_STORAGE_KEY = 'dessra_plate_captures';
 const DEMO_CHANNEL = 'dessra_plate_captures_channel';
@@ -46,6 +40,7 @@ function mapDoc(id: string, data: Record<string, unknown>): PlateCapture {
 export class PlateCaptureService {
   private readonly firestore = inject(Firestore, { optional: true });
   private readonly toast = inject(ToastService);
+  private readonly orgContext = inject(OrgContextService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly captures = signal<PlateCapture[]>([]);
@@ -54,9 +49,23 @@ export class PlateCaptureService {
   private unsubscribe: (() => void) | null = null;
   private knownIds = new Set<string>();
   private channel: BroadcastChannel | null = null;
+  private currentOrgId: string | null = null;
 
   constructor() {
-    this.startListening();
+    if (this.useTestRelay() || this.useDemoMode()) {
+      this.startListening();
+    } else {
+      effect(() => {
+        const orgId = this.orgContext.orgId();
+        this.currentOrgId = orgId;
+        this.stopFirestoreListener();
+        if (orgId) {
+          this.startFirestoreListener(orgId);
+        } else {
+          this.loading.set(false);
+        }
+      });
+    }
     this.destroyRef.onDestroy(() => this.stopListening());
   }
 
@@ -80,10 +89,10 @@ export class PlateCaptureService {
       return;
     }
 
-    if (!this.firestore) return;
+    if (!this.firestore || !this.currentOrgId) return;
     const payload: Record<string, unknown> = { status };
     if (plateNumber !== undefined) payload['plateNumber'] = plateNumber;
-    await updateDoc(doc(this.firestore, 'plateCaptures', id), payload);
+    await updateDoc(orgDoc(this.firestore, this.currentOrgId, 'plateCaptures', id), payload);
   }
 
   /** Demo helper: simulate an Android upload from the web UI. */
@@ -118,11 +127,7 @@ export class PlateCaptureService {
       this.startTestRelayListener();
       return;
     }
-    if (this.useDemoMode()) {
-      this.startDemoListener();
-      return;
-    }
-    this.startFirestoreListener();
+    this.startDemoListener();
   }
 
   private startTestRelayListener(): void {
@@ -208,13 +213,15 @@ export class PlateCaptureService {
     this.captures.set(list);
   }
 
-  private startFirestoreListener(): void {
+  private startFirestoreListener(orgId: string): void {
     if (!this.firestore) {
       this.loading.set(false);
       return;
     }
+    this.loading.set(true);
+    this.knownIds.clear();
 
-    const q = query(collection(this.firestore, 'plateCaptures'), orderBy('capturedAt', 'desc'));
+    const q = query(orgCollection(this.firestore, orgId, 'plateCaptures'), orderBy('capturedAt', 'desc'));
 
     this.unsubscribe = onSnapshot(
       q,
@@ -278,8 +285,13 @@ export class PlateCaptureService {
     this.channel?.postMessage('updated');
   }
 
-  private stopListening(): void {
+  private stopFirestoreListener(): void {
     this.unsubscribe?.();
+    this.unsubscribe = null;
+  }
+
+  private stopListening(): void {
+    this.stopFirestoreListener();
     this.channel?.close();
     window.removeEventListener('storage', this.onStorageEvent);
   }

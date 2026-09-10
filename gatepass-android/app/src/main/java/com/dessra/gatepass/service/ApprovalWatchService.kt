@@ -10,6 +10,7 @@ import com.dessra.gatepass.LocalNotificationHelper
 import com.dessra.gatepass.R
 import com.dessra.gatepass.data.ApprovalDecisions
 import com.dessra.gatepass.data.DepartmentUtil
+import com.dessra.gatepass.data.orgCollection
 import com.dessra.gatepass.ui.components.gateDecisionNotification
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -32,6 +33,7 @@ class ApprovalWatchService : Service() {
         val mode = intent?.getStringExtra(EXTRA_MODE).orEmpty()
         val department = intent?.getStringExtra(EXTRA_DEPARTMENT).orEmpty()
         val roleLabel = intent?.getStringExtra(EXTRA_ROLE_LABEL)?.takeIf { it.isNotBlank() } ?: "Officer"
+        val orgId = intent?.getStringExtra(EXTRA_ORG_ID)
 
         val watchText = when (mode) {
             MODE_ALL -> "Listening for visitor approvals (all departments)"
@@ -39,17 +41,25 @@ class ApprovalWatchService : Service() {
             else -> "Listening for ${DepartmentUtil.normalize(department)} approvals"
         }
 
+        // A foreground service must call startForeground() shortly after being
+        // started, regardless of what follows — do this before any early return.
         LocalNotificationHelper.ensureChannels(this)
         startForeground(
             WATCH_NOTIFICATION_ID,
             NotificationCompat.Builder(this, LocalNotificationHelper.WATCH_CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("Dessra GatePass — alerts on")
+                .setContentTitle("Upstack Smart Gate — alerts on")
                 .setContentText(watchText)
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build(),
         )
+
+        if (orgId.isNullOrBlank()) {
+            Log.e(TAG, "ApprovalWatchService started with no orgId — stopping")
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         listener?.remove()
         initialized = false
@@ -57,7 +67,7 @@ class ApprovalWatchService : Service() {
         knownDecisions.clear()
 
         val query: Query = FirebaseFirestore.getInstance()
-            .collection("approvals")
+            .orgCollection(orgId, "approvals")
             .orderBy("requestedAt", Query.Direction.DESCENDING)
 
         listener = query.addSnapshotListener { snapshot, error ->
@@ -157,33 +167,36 @@ class ApprovalWatchService : Service() {
         const val MODE_ALL = "all"
         const val MODE_GATE = "gate"
 
-        fun startForDepartment(context: Context, department: String, roleLabel: String) {
+        fun startForDepartment(context: Context, orgId: String, department: String, roleLabel: String) {
             if (department.isBlank()) return
             LocalNotificationHelper.ensureChannels(context)
             context.startForegroundService(
                 Intent(context, ApprovalWatchService::class.java).apply {
                     putExtra(EXTRA_MODE, MODE_DEPARTMENT)
+                    putExtra(EXTRA_ORG_ID, orgId)
                     putExtra(EXTRA_DEPARTMENT, department)
                     putExtra(EXTRA_ROLE_LABEL, roleLabel)
                 },
             )
         }
 
-        fun startWatchAll(context: Context, roleLabel: String) {
+        fun startWatchAll(context: Context, orgId: String, roleLabel: String) {
             LocalNotificationHelper.ensureChannels(context)
             context.startForegroundService(
                 Intent(context, ApprovalWatchService::class.java).apply {
                     putExtra(EXTRA_MODE, MODE_ALL)
+                    putExtra(EXTRA_ORG_ID, orgId)
                     putExtra(EXTRA_ROLE_LABEL, roleLabel)
                 },
             )
         }
 
-        fun startGateWatch(context: Context, roleLabel: String) {
+        fun startGateWatch(context: Context, orgId: String, roleLabel: String) {
             LocalNotificationHelper.ensureChannels(context)
             context.startForegroundService(
                 Intent(context, ApprovalWatchService::class.java).apply {
                     putExtra(EXTRA_MODE, MODE_GATE)
+                    putExtra(EXTRA_ORG_ID, orgId)
                     putExtra(EXTRA_ROLE_LABEL, roleLabel)
                 },
             )
@@ -194,6 +207,7 @@ class ApprovalWatchService : Service() {
         }
 
         private const val EXTRA_MODE = "mode"
+        private const val EXTRA_ORG_ID = "orgId"
         private const val EXTRA_DEPARTMENT = "department"
         private const val EXTRA_ROLE_LABEL = "roleLabel"
     }

@@ -28,10 +28,9 @@ import androidx.compose.ui.unit.dp
 import com.dessra.gatepass.data.GatePass
 import com.dessra.gatepass.data.GatePassRepository
 import com.dessra.gatepass.data.GatePassType
+import com.dessra.gatepass.ui.theme.GatePassColors
 import java.text.SimpleDateFormat
 import java.util.Locale
-
-private val Purple = Color(0xFF7C3AED)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +51,7 @@ fun GatePassListScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Purple,
+                    containerColor = GatePassColors.Purple,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
                 ),
@@ -90,7 +89,7 @@ private fun GatePassCard(pass: GatePass, repo: GatePassRepository) {
     val fmt = SimpleDateFormat("MMM d, HH:mm", Locale.getDefault())
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(pass.passNumber, fontWeight = FontWeight.Bold, color = Purple)
+            Text(pass.passNumber, fontWeight = FontWeight.Bold, color = GatePassColors.Purple)
             Text("${pass.type.label} · ${pass.status.name}")
             Text("Holder: ${pass.holderName}")
             pass.plateNumber?.let { Text("Plate: $it") }

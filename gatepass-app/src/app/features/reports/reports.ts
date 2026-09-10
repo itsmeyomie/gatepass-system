@@ -143,7 +143,7 @@ export class Reports {
 
     await this.exporter.exportToPdf(meta, columns, rows, file);
 
-    this.toast.success('PDF exported with Dessra branding.');
+    this.toast.success('PDF exported with Upstack branding.');
 
   }
 

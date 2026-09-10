@@ -114,10 +114,11 @@ class ApprovalRepository(
             }
         }
 
-        if (!authRepository.isDemoMode && firestore != null) {
+        val orgId = authRepository.orgId
+        if (!authRepository.isDemoMode && firestore != null && orgId != null) {
             return withContext(Dispatchers.IO) {
                 try {
-                    firestore.collection("approvals").document(id).update(
+                    firestore.orgCollection(orgId, "approvals").document(id).update(
                         mapOf(
                             "decision" to decision,
                             "approvingOfficer" to officerName,
@@ -126,7 +127,7 @@ class ApprovalRepository(
                             "remarks" to remarks?.trim()?.takeIf { it.isNotEmpty() },
                         ),
                     ).await()
-                    syncVisitorStatus(existing.visitorId, decision)
+                    syncVisitorStatus(orgId, existing.visitorId, decision)
                     val updated = existing.copy(
                         decision = decision,
                         decidedBy = officerName,
@@ -153,7 +154,7 @@ class ApprovalRepository(
 
     private fun startFirestoreListener(user: AppUser) {
         val fs = firestore ?: return
-        val query: Query = fs.collection("approvals").orderBy("requestedAt", Query.Direction.DESCENDING)
+        val query: Query = fs.orgCollection(user.orgId, "approvals").orderBy("requestedAt", Query.Direction.DESCENDING)
         firestoreListener?.remove()
         listenerInitialized = false
         knownApprovalIds.clear()
@@ -205,13 +206,13 @@ class ApprovalRepository(
         }
     }
 
-    private suspend fun syncVisitorStatus(visitorId: String, decision: String) {
+    private suspend fun syncVisitorStatus(orgId: String, visitorId: String, decision: String) {
         if (visitorId.isBlank() || firestore == null) return
         val payload = mutableMapOf<String, Any>("status" to decision)
         if (decision == ApprovalDecisions.APPROVED) {
             payload["checkInTime"] = FieldValue.serverTimestamp()
         }
-        firestore.collection("visitors").document(visitorId).update(payload).await()
+        firestore.orgCollection(orgId, "visitors").document(visitorId).update(payload).await()
     }
 
     private fun mapApproval(id: String, data: Map<String, Any?>): Approval {

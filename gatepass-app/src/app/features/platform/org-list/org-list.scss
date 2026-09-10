@@ -1,0 +1,6 @@
+:host { display: block; }
+
+.badge-trial { color: var(--status-checkedout); background: var(--status-checkedout-bg); }
+.badge-active { color: var(--status-approved); background: var(--status-approved-bg); }
+.badge-grace { color: var(--status-pending); background: var(--status-pending-bg); }
+.badge-locked { color: var(--status-rejected); background: var(--status-rejected-bg); }

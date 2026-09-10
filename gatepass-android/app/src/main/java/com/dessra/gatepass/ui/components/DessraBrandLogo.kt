@@ -46,7 +46,7 @@ fun DessraBrandLogo(
         Box(contentAlignment = Alignment.Center) {
             Image(
                 painter = painterResource(R.drawable.dessra_logo),
-                contentDescription = "Dessra Ventures Limited",
+                contentDescription = "Upstack",
                 modifier = logoSurface.height(height),
                 contentScale = ContentScale.Fit,
             )
@@ -55,7 +55,7 @@ fun DessraBrandLogo(
         if (showCompanyName) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Dessra Ventures Limited",
+                text = "Upstack",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Medium,
                 color = if (onBrandBackground) Color.White.copy(alpha = 0.92f) else GatePassColors.TextMuted,

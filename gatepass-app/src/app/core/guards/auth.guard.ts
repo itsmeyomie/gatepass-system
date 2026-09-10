@@ -18,7 +18,7 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   });
 };
 
-/** Redirect authenticated users away from the login page. */
+/** Redirect authenticated users away from the login/signup pages. */
 export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -28,7 +28,7 @@ export const guestGuard: CanActivateFn = async () => {
   if (!auth.isAuthenticated()) {
     return true;
   }
-  return router.createUrlTree(['/dashboard']);
+  return router.createUrlTree([auth.isPlatformAdmin() ? '/platform' : '/dashboard']);
 };
 
 /**

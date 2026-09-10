@@ -74,12 +74,10 @@ import com.dessra.gatepass.util.OdometerOcr
 import com.dessra.gatepass.util.PhotoSaver
 import com.dessra.gatepass.util.PlateOcrRunner
 import com.dessra.gatepass.util.TextRecognitionHelper
+import com.dessra.gatepass.ui.theme.GatePassColors
 import com.dessra.gatepass.util.rememberCameraPermissionState
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
-
-private val Purple = Color(0xFF7C3AED)
-private val Pink = Color(0xFFE91E63)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -295,7 +293,7 @@ fun CompanyCarMileageScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Purple,
+                    containerColor = GatePassColors.Purple,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
                     actionIconContentColor = Color.White,
@@ -517,7 +515,7 @@ fun CompanyCarMileageScreen(
                             )
                             scope.launch {
                                 snackbar.showSnackbar(
-                                    if (uri != null) "Photo saved to Pictures/DessraGatePass"
+                                    if (uri != null) "Photo saved to Pictures/UpstackSmartGate"
                                     else "Could not save photo",
                                 )
                             }
@@ -529,7 +527,7 @@ fun CompanyCarMileageScreen(
                 }
 
                 if (ocrHint.isNotBlank()) {
-                    Text(ocrHint, style = MaterialTheme.typography.bodySmall, color = Purple)
+                    Text(ocrHint, style = MaterialTheme.typography.bodySmall, color = GatePassColors.Purple)
                 }
 
                 OutlinedTextField(
@@ -544,7 +542,7 @@ fun CompanyCarMileageScreen(
                     if (current != null && current >= pendingEntryKm) {
                         Text(
                             "Trip: ${NumberFormat.getIntegerInstance().format((current - pendingEntryKm).toLong())} km",
-                            color = Pink,
+                            color = GatePassColors.Pink,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -718,7 +716,7 @@ private fun PhotoCaptureBox(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = Pink)
+                    CircularProgressIndicator(color = GatePassColors.Pink)
                     Spacer(Modifier.height(8.dp))
                     Text(scanLabel, color = Color.White)
                 }
@@ -737,12 +735,12 @@ private fun StatCard(
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(
-            containerColor = if (highlight) Pink.copy(alpha = 0.08f) else Purple.copy(alpha = 0.08f),
+            containerColor = if (highlight) GatePassColors.Pink.copy(alpha = 0.08f) else GatePassColors.Purple.copy(alpha = 0.08f),
         ),
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall)
-            Text(value, fontWeight = FontWeight.Bold, color = Purple)
+            Text(value, fontWeight = FontWeight.Bold, color = GatePassColors.Purple)
         }
     }
 }

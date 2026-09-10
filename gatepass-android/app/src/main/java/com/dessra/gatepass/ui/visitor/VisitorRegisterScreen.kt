@@ -37,9 +37,8 @@ import com.dessra.gatepass.data.AuthRepository
 import com.dessra.gatepass.data.GatePassDepartments
 import com.dessra.gatepass.data.Visitor
 import com.dessra.gatepass.data.VisitorRepository
+import com.dessra.gatepass.ui.theme.GatePassColors
 import kotlinx.coroutines.launch
-
-private val Purple = Color(0xFF7C3AED)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +76,7 @@ fun VisitorRegisterScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Purple,
+                    containerColor = GatePassColors.Purple,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
                 ),
@@ -163,7 +162,7 @@ fun VisitorRegisterScreen(
                 },
                 enabled = !loading,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Purple),
+                colors = ButtonDefaults.buttonColors(containerColor = GatePassColors.Purple),
             ) {
                 if (loading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.height(20.dp))

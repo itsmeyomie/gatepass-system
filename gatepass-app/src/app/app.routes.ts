@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/guards/auth.guard';
+import { subscriptionGuard } from './core/guards/subscription.guard';
+import { platformGuard } from './core/guards/platform.guard';
 
 export const routes: Routes = [
   {
@@ -8,9 +10,15 @@ export const routes: Routes = [
     canActivate: [guestGuard],
   },
   {
+    path: 'signup',
+    loadComponent: () => import('./features/auth/signup/signup').then((m) => m.Signup),
+    canActivate: [guestGuard],
+  },
+  {
     path: '',
     loadComponent: () => import('./layout/main-layout/main-layout').then((m) => m.MainLayout),
     canActivate: [authGuard],
+    canActivateChild: [subscriptionGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
@@ -111,6 +119,31 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/system-config/system-config').then((m) => m.SystemConfig),
         canActivate: [roleGuard],
         data: { permission: 'system.config' },
+      },
+      {
+        path: 'billing',
+        loadComponent: () => import('./features/billing/billing').then((m) => m.Billing),
+        canActivate: [roleGuard],
+        data: { permission: 'billing' },
+      },
+      {
+        path: 'billing/callback',
+        loadComponent: () =>
+          import('./features/billing/billing-callback/billing-callback').then((m) => m.BillingCallback),
+        canActivate: [roleGuard],
+        data: { permission: 'billing' },
+      },
+    ],
+  },
+  {
+    path: 'platform',
+    loadComponent: () => import('./features/platform/platform-shell/platform-shell').then((m) => m.PlatformShell),
+    canActivate: [platformGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'organizations' },
+      {
+        path: 'organizations',
+        loadComponent: () => import('./features/platform/org-list/org-list').then((m) => m.OrgList),
       },
     ],
   },

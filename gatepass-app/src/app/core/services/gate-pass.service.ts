@@ -1,10 +1,8 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject } from '@angular/core';
 import {
   Firestore,
   addDoc,
   arrayUnion,
-  collection,
-  doc,
   onSnapshot,
   orderBy,
   query,
@@ -15,6 +13,7 @@ import {
 import { DataStoreService } from './data-store.service';
 import { CompanyCarService } from './company-car.service';
 import { AuthService } from './auth.service';
+import { OrgContextService } from './org-context.service';
 import {
   GatePass,
   GatePassStatus,
@@ -24,6 +23,7 @@ import {
 } from '../models';
 import { environment } from '../../../environments/environment';
 import { firestoreDate } from '../utils/firestore-mapper';
+import { orgCollection, orgDoc } from '../utils/org-path.util';
 
 /**
  * Gate pass management (BRD §5.6) — Visitor, Employee, Company Car and Asset passes.
@@ -34,6 +34,7 @@ export class GatePassService {
   private readonly fleet = inject(CompanyCarService);
   private readonly auth = inject(AuthService);
   private readonly firestore = inject(Firestore, { optional: true });
+  private readonly orgContext = inject(OrgContextService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly gatePasses = this.store.gatePasses;
@@ -41,10 +42,14 @@ export class GatePassService {
   private unsubPasses: (() => void) | null = null;
 
   constructor() {
-    if (this.useFirestore()) {
-      this.startFirestoreListener();
-      this.destroyRef.onDestroy(() => this.unsubPasses?.());
-    }
+    effect(() => {
+      const orgId = this.orgContext.orgId();
+      this.stopFirestoreListener();
+      if (this.useFirestore() && orgId) {
+        this.startFirestoreListener(orgId);
+      }
+    });
+    this.destroyRef.onDestroy(() => this.stopFirestoreListener());
   }
 
   create(data: Omit<GatePass, 'id' | 'passNumber' | 'status' | 'issuedAt'>): GatePass {
@@ -132,7 +137,8 @@ export class GatePassService {
     };
 
     if (this.useFirestore() && this.firestore) {
-      await updateDoc(doc(this.firestore, 'gatePasses', passId), {
+      const orgId = this.requireOrgId();
+      await updateDoc(orgDoc(this.firestore, orgId, 'gatePasses', passId), {
         mileageLogs: arrayUnion(this.mileageRecordToFirestore(exitLog)),
         status: GatePassStatus.Returned,
         returnedAt: serverTimestamp(),
@@ -203,8 +209,9 @@ export class GatePassService {
     };
 
     if (this.useFirestore() && this.firestore) {
+      const orgId = this.requireOrgId();
       const passNumber = this.generatePassNumber(GatePassType.CompanyCar);
-      const ref = await addDoc(collection(this.firestore, 'gatePasses'), {
+      const ref = await addDoc(orgCollection(this.firestore, orgId, 'gatePasses'), {
         passNumber,
         type: GatePassType.CompanyCar,
         holderName: data.holderName,
@@ -304,8 +311,9 @@ export class GatePassService {
     };
 
     if (this.useFirestore() && this.firestore) {
+      const orgId = this.requireOrgId();
       const passNumber = this.generatePassNumber(GatePassType.CompanyCar);
-      const ref = await addDoc(collection(this.firestore, 'gatePasses'), {
+      const ref = await addDoc(orgCollection(this.firestore, orgId, 'gatePasses'), {
         passNumber,
         type: GatePassType.CompanyCar,
         holderName: 'On-site vehicle',
@@ -381,8 +389,9 @@ export class GatePassService {
         p.id === passId ? { ...p, status: GatePassStatus.Returned, returnedAt: new Date() } : p,
       ),
     );
-    if (this.useFirestore() && this.firestore) {
-      void updateDoc(doc(this.firestore, 'gatePasses', passId), {
+    const orgId = this.orgContext.orgId();
+    if (this.useFirestore() && this.firestore && orgId) {
+      void updateDoc(orgDoc(this.firestore, orgId, 'gatePasses', passId), {
         status: GatePassStatus.Returned,
         returnedAt: serverTimestamp(),
       });
@@ -393,11 +402,18 @@ export class GatePassService {
     this.store.gatePasses.update((list) =>
       list.map((p) => (p.id === passId ? { ...p, status: GatePassStatus.Revoked } : p)),
     );
-    if (this.useFirestore() && this.firestore) {
-      void updateDoc(doc(this.firestore, 'gatePasses', passId), {
+    const orgId = this.orgContext.orgId();
+    if (this.useFirestore() && this.firestore && orgId) {
+      void updateDoc(orgDoc(this.firestore, orgId, 'gatePasses', passId), {
         status: GatePassStatus.Revoked,
       });
     }
+  }
+
+  private requireOrgId(): string {
+    const orgId = this.orgContext.orgId();
+    if (!orgId) throw new Error('No organization context — sign in again.');
+    return orgId;
   }
 
   private useFirestore(): boolean {
@@ -409,10 +425,10 @@ export class GatePassService {
     );
   }
 
-  private startFirestoreListener(): void {
+  private startFirestoreListener(orgId: string): void {
     if (!this.firestore) return;
     const q = query(
-      collection(this.firestore, 'gatePasses'),
+      orgCollection(this.firestore, orgId, 'gatePasses'),
       where('type', '==', GatePassType.CompanyCar),
       orderBy('issuedAt', 'desc'),
     );
@@ -423,6 +439,11 @@ export class GatePassService {
       const other = this.store.gatePasses().filter((p) => p.type !== GatePassType.CompanyCar);
       this.store.gatePasses.set([...companyPasses, ...other]);
     });
+  }
+
+  private stopFirestoreListener(): void {
+    this.unsubPasses?.();
+    this.unsubPasses = null;
   }
 
   private async writeCompanyCarLog(data: {
@@ -438,7 +459,8 @@ export class GatePassService {
     tripKm?: number;
   }): Promise<void> {
     if (!this.firestore) return;
-    await addDoc(collection(this.firestore, 'companyCarLogs'), {
+    const orgId = this.requireOrgId();
+    await addDoc(orgCollection(this.firestore, orgId, 'companyCarLogs'), {
       carId: data.carId,
       passId: data.passId,
       fleetPlateNumber: data.fleetPlateNumber ?? null,

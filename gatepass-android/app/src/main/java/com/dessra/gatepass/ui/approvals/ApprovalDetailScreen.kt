@@ -96,7 +96,7 @@ fun ApprovalDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(GatePassColors.Background)
+                .background(GatePassColors.AppBackgroundBrush)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

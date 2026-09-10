@@ -11,9 +11,15 @@ admin.initializeApp();
 
 const db = admin.firestore();
 
-async function collectFcmTokens(role: string, department?: string): Promise<string[]> {
+export { registerOrganization } from './billing/register-organization';
+export { registerPesapalIpn } from './billing/register-ipn';
+export { initiatePesapalPayment } from './billing/initiate-payment';
+export { pesapalIpnCallback } from './billing/ipn-callback';
+
+async function collectFcmTokens(orgId: string, role: string, department?: string): Promise<string[]> {
   let query = db
     .collection('users')
+    .where('orgId', '==', orgId)
     .where('role', '==', role)
     .where('active', '==', true);
 
@@ -101,61 +107,78 @@ export const provisionAppUser = onDocumentWritten('users/{userId}', async (event
 
 /**
  * New visitor → create approval + notify department head(s).
+ * Tenant-scoped: visitors/approvals live under organizations/{orgId}/...
  */
-export const onVisitorRegistered = onDocumentCreated('visitors/{visitorId}', async (event) => {
-  const visitor = event.data?.data();
-  if (!visitor) return;
+export const onVisitorRegistered = onDocumentCreated(
+  'organizations/{orgId}/visitors/{visitorId}',
+  async (event) => {
+    const visitor = event.data?.data();
+    if (!visitor) return;
 
-  const visitorId = event.params.visitorId;
-  const department = String(visitor['department'] ?? '');
+    const orgId = event.params.orgId;
+    const visitorId = event.params.visitorId;
+    const department = String(visitor['department'] ?? '');
 
-  await db.collection('approvals').add({
-    visitorId,
-    visitorName: visitor['fullName'],
-    department,
-    personVisited: visitor['personVisited'],
-    purpose: visitor['purpose'],
-    decision: 'Pending',
-    requestedAt: admin.firestore.FieldValue.serverTimestamp(),
-  });
+    await db.collection('organizations').doc(orgId).collection('approvals').add({
+      visitorId,
+      visitorName: visitor['fullName'],
+      department,
+      personVisited: visitor['personVisited'],
+      purpose: visitor['purpose'],
+      decision: 'Pending',
+      requestedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
 
-  const tokens = await collectFcmTokens('Department Officer', department);
-  await sendPush(
-    tokens,
-    'Visitor approval needed',
-    `${visitor['fullName']} → ${department}`,
-    { type: 'approval_new', visitorId, department },
-  );
+    const tokens = await collectFcmTokens(orgId, 'Department Officer', department);
+    await sendPush(
+      tokens,
+      'Visitor approval needed',
+      `${visitor['fullName']} → ${department}`,
+      { type: 'approval_new', orgId, visitorId, department },
+    );
 
-  logger.info(`Approval routed to ${department}`);
-});
+    logger.info(`Approval routed to ${department} in ${orgId}`);
+  },
+);
 
 /**
  * Approval decision → mirror visitor status + notify security.
+ * Tenant-scoped: visitors/approvals live under organizations/{orgId}/...
  */
-export const onApprovalDecision = onDocumentUpdated('approvals/{approvalId}', async (event) => {
-  const before = event.data?.before.data();
-  const after = event.data?.after.data();
-  if (!before || !after) return;
-  if (before['decision'] === after['decision']) return;
+export const onApprovalDecision = onDocumentUpdated(
+  'organizations/{orgId}/approvals/{approvalId}',
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+    if (before['decision'] === after['decision']) return;
 
-  await db.doc(`visitors/${after['visitorId']}`).update({
-    status: after['decision'],
-    ...(after['decision'] === 'Approved' ? { checkInTime: admin.firestore.FieldValue.serverTimestamp() } : {}),
-  });
+    const orgId = event.params.orgId;
 
-  const tokens = await collectFcmTokens('Security Officer');
-  await sendPush(
-    tokens,
-    `Visitor ${after['decision']}`,
-    `${after['visitorName']} — ${after['department']}`,
-    {
-      type: 'approval_decided',
-      approvalId: event.params.approvalId,
-      visitorId: String(after['visitorId'] ?? ''),
-      decision: String(after['decision'] ?? ''),
-    },
-  );
+    await db
+      .collection('organizations')
+      .doc(orgId)
+      .collection('visitors')
+      .doc(String(after['visitorId']))
+      .update({
+        status: after['decision'],
+        ...(after['decision'] === 'Approved' ? { checkInTime: admin.firestore.FieldValue.serverTimestamp() } : {}),
+      });
 
-  logger.info(`Visitor ${after['visitorName']} → ${after['decision']}`);
-});
+    const tokens = await collectFcmTokens(orgId, 'Security Officer');
+    await sendPush(
+      tokens,
+      `Visitor ${after['decision']}`,
+      `${after['visitorName']} — ${after['department']}`,
+      {
+        type: 'approval_decided',
+        orgId,
+        approvalId: event.params.approvalId,
+        visitorId: String(after['visitorId'] ?? ''),
+        decision: String(after['decision'] ?? ''),
+      },
+    );
+
+    logger.info(`Visitor ${after['visitorName']} → ${after['decision']} in ${orgId}`);
+  },
+);

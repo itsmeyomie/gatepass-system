@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.callback-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.callback-card {
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  padding: 40px 32px;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 16px;
+  border: 3px solid var(--border-color);
+  border-top-color: var(--color-purple);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.icon.success { background: var(--status-approved-bg); color: var(--status-approved); }
+.icon.failed { background: var(--status-rejected-bg); color: var(--status-rejected); }
+
+h2 { margin-bottom: 6px; }
+.btn { margin-top: 16px; }

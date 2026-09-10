@@ -1,0 +1,60 @@
+:host { display: block; }
+
+.lock-banner {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--status-rejected-bg);
+  color: var(--status-rejected);
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.reminder-banner {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--status-pending-bg);
+  color: var(--status-pending);
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.billing-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+@media (max-width: 900px) {
+  .billing-grid { grid-template-columns: 1fr; }
+}
+
+.plan-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.9rem;
+}
+.plan-line:last-of-type { border-bottom: none; }
+.plan-line.total strong { color: var(--color-purple); font-size: 1.05rem; }
+.plan-line.due strong { color: var(--status-rejected); }
+
+.plan-card .btn { margin-top: 16px; }
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.badge-trial { color: var(--status-checkedout); background: var(--status-checkedout-bg); }
+.badge-active { color: var(--status-approved); background: var(--status-approved-bg); }
+.badge-grace { color: var(--status-pending); background: var(--status-pending-bg); }
+.badge-locked { color: var(--status-rejected); background: var(--status-rejected-bg); }
+
+.badge-tx-completed { color: var(--status-approved); background: var(--status-approved-bg); }
+.badge-tx-initiated { color: var(--status-pending); background: var(--status-pending-bg); }
+.badge-tx-failed, .badge-tx-cancelled { color: var(--status-rejected); background: var(--status-rejected-bg); }
+
+.small { font-size: 0.78rem; margin-top: 8px; }

@@ -38,7 +38,7 @@ class VisitorRepository(
             scope.launch {
                 authRepository.currentUser.collect { user ->
                     if (user != null) {
-                        startFirestoreListener()
+                        startFirestoreListener(user.orgId)
                     } else {
                         stopFirestoreListener()
                         _visitors.value = emptyList()
@@ -59,6 +59,7 @@ class VisitorRepository(
             ?: return Result.failure(IllegalStateException("Sign in required"))
 
         return try {
+            val orgId = user.orgId
             val payload = hashMapOf(
                 "fullName" to input.fullName.trim(),
                 "idType" to input.idType,
@@ -81,8 +82,8 @@ class VisitorRepository(
                 "badgeNumber" to "VB-${System.currentTimeMillis() % 100000}",
                 "createdAt" to FieldValue.serverTimestamp(),
             )
-            val ref = firestore.collection("visitors").add(payload).await()
-            firestore.collection("approvals").add(
+            val ref = firestore.orgCollection(orgId, "visitors").add(payload).await()
+            firestore.orgCollection(orgId, "approvals").add(
                 hashMapOf(
                     "visitorId" to ref.id,
                     "visitorName" to input.fullName.trim(),
@@ -109,7 +110,8 @@ class VisitorRepository(
             return@withContext Result.failure(IllegalStateException("Only approved visitors can be checked out"))
         }
 
-        if (authRepository.isDemoMode || firestore == null) {
+        val orgId = authRepository.orgId
+        if (authRepository.isDemoMode || firestore == null || orgId == null) {
             _visitors.value = _visitors.value.map { v ->
                 if (v.id == visitorId) {
                     v.copy(status = VisitStatus.CHECKED_OUT, checkOutTime = System.currentTimeMillis())
@@ -121,7 +123,7 @@ class VisitorRepository(
         }
 
         return@withContext runCatching {
-            firestore.collection("visitors").document(visitorId).update(
+            firestore.orgCollection(orgId, "visitors").document(visitorId).update(
                 mapOf(
                     "status" to VisitStatus.CHECKED_OUT,
                     "checkOutTime" to FieldValue.serverTimestamp(),
@@ -131,10 +133,10 @@ class VisitorRepository(
         }
     }
 
-    private fun startFirestoreListener() {
+    private fun startFirestoreListener(orgId: String) {
         val fs = firestore ?: return
         stopFirestoreListener()
-        visitorsListener = fs.collection("visitors")
+        visitorsListener = fs.orgCollection(orgId, "visitors")
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) return@addSnapshotListener

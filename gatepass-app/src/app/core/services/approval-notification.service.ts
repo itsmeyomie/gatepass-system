@@ -1,17 +1,11 @@
 import { DestroyRef, Injectable, effect, inject } from '@angular/core';
-import {
-  Firestore,
-  Unsubscribe,
-  collection,
-  onSnapshot,
-  orderBy,
-  query,
-} from '@angular/fire/firestore';
+import { Firestore, Unsubscribe, onSnapshot, orderBy, query } from '@angular/fire/firestore';
 import { AuthService } from './auth.service';
 import { ToastService } from './toast.service';
 import { AppUser, UserRole, VisitStatus } from '../models';
 import { environment } from '../../../environments/environment';
 import { departmentsMatch, normalizeDepartment } from '../utils/department.util';
+import { orgCollection } from '../utils/org-path.util';
 
 /**
  * Spark-plan web alerts: listens to Firestore approvals while signed in and
@@ -62,7 +56,7 @@ export class ApprovalNotificationService {
     void this.requestBrowserPermission(user);
 
     const approvalsQ = query(
-      collection(this.firestore!, 'approvals'),
+      orgCollection(this.firestore!, user.orgId, 'approvals'),
       orderBy('requestedAt', 'desc'),
     );
 

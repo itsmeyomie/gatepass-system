@@ -302,7 +302,7 @@ fun CaptureScreen(
                                 )
                                 scope.launch {
                                     snackbar.showSnackbar(
-                                        if (uri != null) "Saved to Pictures/DessraGatePass"
+                                        if (uri != null) "Saved to Pictures/UpstackSmartGate"
                                         else "Could not save photo",
                                     )
                                 }

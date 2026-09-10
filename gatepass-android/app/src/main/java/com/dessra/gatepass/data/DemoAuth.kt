@@ -4,17 +4,17 @@ object DemoAuth {
     const val DEMO_PASSWORD = "demo123"
 
     val demoUsers: List<AppUser> = listOf(
-        AppUser("u_security", "James Mwangi", "security@dessra.com", "Security Officer"),
-        AppUser("u_supervisor", "Peter Otieno", "supervisor@dessra.com", "Security Supervisor"),
-        AppUser("u_admin", "Hamisi Amani", "admin@dessra.com", "IT Administrator"),
-        AppUser("u_department", "Aisha Hassan", "dept@dessra.com", "Department Officer", "Procurement"),
-        AppUser("u_procurement", "Aisha Hassan", "procurement@dessra.com", "Department Officer", "Procurement"),
-        AppUser("u_finance", "Daniel Kipchoge", "finance@dessra.com", "Department Officer", "Finance"),
-        AppUser("u_hr", "Mary Achieng", "hr@dessra.com", "Department Officer", "Human Resources"),
-        AppUser("u_ict", "Brian Mutua", "ict@dessra.com", "Department Officer", "ICT"),
-        AppUser("u_operations", "Faith Njeri", "operations@dessra.com", "Department Officer", "Operations"),
-        AppUser("u_warehouse", "Samuel Barasa", "warehouse@dessra.com", "Department Officer", "Warehouse"),
-        AppUser("u_management", "Grace Wanjiku", "management@dessra.com", "Management"),
+        AppUser("u_security", "James Mwangi", "security@acmelogistics.com", "Security Officer"),
+        AppUser("u_supervisor", "Peter Otieno", "supervisor@acmelogistics.com", "Security Supervisor"),
+        AppUser("u_admin", "Hamisi Amani", "admin@acmelogistics.com", "IT Administrator"),
+        AppUser("u_department", "Aisha Hassan", "dept@acmelogistics.com", "Department Officer", "Procurement"),
+        AppUser("u_procurement", "Aisha Hassan", "procurement@acmelogistics.com", "Department Officer", "Procurement"),
+        AppUser("u_finance", "Daniel Kipchoge", "finance@acmelogistics.com", "Department Officer", "Finance"),
+        AppUser("u_hr", "Mary Achieng", "hr@acmelogistics.com", "Department Officer", "Human Resources"),
+        AppUser("u_ict", "Brian Mutua", "ict@acmelogistics.com", "Department Officer", "ICT"),
+        AppUser("u_operations", "Faith Njeri", "operations@acmelogistics.com", "Department Officer", "Operations"),
+        AppUser("u_warehouse", "Samuel Barasa", "warehouse@acmelogistics.com", "Department Officer", "Warehouse"),
+        AppUser("u_management", "Grace Wanjiku", "management@acmelogistics.com", "Management"),
     )
 
     val departmentOfficerAccounts: List<AppUser> = demoUsers.filter { it.role == "Department Officer" }

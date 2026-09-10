@@ -286,7 +286,7 @@ fun GateCheckInScreen(
         topBar = {
             GatePassTopBar(
                 title = screenTitle,
-                subtitle = "Dessra Smart Gate",
+                subtitle = "Upstack Smart Gate",
                 onBack = { goBack() },
             )
         },
@@ -294,7 +294,7 @@ fun GateCheckInScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GatePassColors.Background)
+                .background(GatePassColors.AppBackgroundBrush)
                 .padding(padding)
                 .padding(horizontal = 16.dp),
         ) {

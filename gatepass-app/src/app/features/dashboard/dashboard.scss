@@ -18,13 +18,13 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 4px;
+  width: 3px;
   height: 100%;
   background: var(--color-purple-light);
 }
-.tile-purple { background: var(--gradient-brand); color: #fff; }
+.tile-purple { background: var(--color-purple-deep); color: #fff; }
 .tile-purple::before { background: transparent; }
-.tile-pink { background: linear-gradient(135deg, var(--color-pink) 0%, var(--color-pink-dark) 100%); color: #fff; }
+.tile-pink { background: var(--color-pink-dark); color: #fff; }
 .tile-pink::before { background: transparent; }
 
 .tile-value { font-size: 2.2rem; font-weight: 800; line-height: 1; }
@@ -58,7 +58,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--gradient-brand-soft);
+  background: var(--color-purple-tint);
   color: var(--color-purple);
   font-weight: 700;
   font-size: 0.8rem;

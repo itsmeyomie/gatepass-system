@@ -16,7 +16,7 @@ object PhotoSaver {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(
                     MediaStore.MediaColumns.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_PICTURES}/DessraGatePass",
+                    "${Environment.DIRECTORY_PICTURES}/UpstackSmartGate",
                 )
             }
         }

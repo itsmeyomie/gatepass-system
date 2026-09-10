@@ -55,7 +55,7 @@ fun LoginScreen(
     isDemoMode: Boolean,
     onLoggedIn: () -> Unit,
 ) {
-    var email by remember { mutableStateOf(if (isDemoMode) "security@dessra.com" else "") }
+    var email by remember { mutableStateOf(if (isDemoMode) "security@acmelogistics.com" else "") }
     var password by remember { mutableStateOf(if (isDemoMode) AuthRepository.DEMO_PASSWORD else "") }
     var showPassword by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -82,14 +82,14 @@ fun LoginScreen(
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Dessra GatePass",
+                text = "Upstack Smart Gate System",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Dessra Smart Gate — Field & Department App",
+                text = "Upstack Smart Gate — Field & Department App",
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White.copy(alpha = 0.9f),
             )
@@ -230,8 +230,8 @@ fun LoginScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            DemoChip("Security", "security@dessra.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
-                            DemoChip("Supervisor", "supervisor@dessra.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
+                            DemoChip("Security", "security@acmelogistics.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
+                            DemoChip("Supervisor", "supervisor@acmelogistics.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
                         }
 
                         Spacer(Modifier.height(16.dp))
@@ -246,8 +246,8 @@ fun LoginScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            DemoChip("IT Admin", "admin@dessra.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
-                            DemoChip("Management", "management@dessra.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
+                            DemoChip("IT Admin", "admin@acmelogistics.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
+                            DemoChip("Management", "management@acmelogistics.com") { email = it; password = DemoAuth.DEMO_PASSWORD }
                         }
 
                         Spacer(Modifier.height(16.dp))

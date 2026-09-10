@@ -11,19 +11,28 @@ import {
   signOut,
 } from '@angular/fire/auth';
 import { Firestore, collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc } from '@angular/fire/firestore';
+import { Functions, httpsCallable } from '@angular/fire/functions';
 import { AppUser, UserRole } from '../models';
 import { Permission, canAccess } from '../permissions';
 import { DataStoreService } from './data-store.service';
+import { OrgContextService } from './org-context.service';
 import { ToastService } from './toast.service';
 import { UserService } from './user.service';
 import { environment } from '../../../environments/environment';
 
 const REMEMBER_KEY = 'dessra_remember_me';
 const DEMO_SESSION_KEY = 'dessra_demo_session';
+const DEMO_ORG_ID = 'demo-org';
 
 export interface LoginResult {
   ok: boolean;
   error?: string;
+}
+
+export interface PlatformAdminUser {
+  uid: string;
+  email: string;
+  fullName: string;
 }
 
 /**
@@ -34,25 +43,34 @@ export interface LoginResult {
  *
  * Role is stored in Firestore `users/{uid}` (recommended for Angular because
  * profiles are easy to query/update from the client with security rules).
+ *
+ * Multi-tenant: `users/{uid}` carries `orgId`, and operational data lives under
+ * `organizations/{orgId}/...`. A separate `platformAdmins/{uid}` collection holds
+ * SaaS-operator accounts, which are not tenant members at all — see
+ * isPlatformAdmin()/platformAdminUser() below.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly auth = inject(Auth, { optional: true });
   private readonly firestore = inject(Firestore, { optional: true });
+  private readonly functions = inject(Functions, { optional: true });
   private readonly store = inject(DataStoreService);
   private readonly userService = inject(UserService);
   private readonly toast = inject(ToastService);
+  private readonly orgContext = inject(OrgContextService);
 
   /** Shared password for all demo accounts. */
   static readonly DEMO_PASSWORD = 'demo123';
 
   readonly currentUser = signal<AppUser | null>(null);
+  readonly platformAdminUser = signal<PlatformAdminUser | null>(null);
   readonly authReady = signal(false);
   readonly loading = signal(false);
 
-  readonly isAuthenticated = computed(() => this.currentUser() !== null);
+  readonly isAuthenticated = computed(() => this.currentUser() !== null || this.platformAdminUser() !== null);
   readonly role = computed(() => this.currentUser()?.role ?? null);
   readonly isDemoMode = computed(() => this.useDemoAuth());
+  readonly isPlatformAdmin = computed(() => this.platformAdminUser() !== null);
 
   /** Quick-pick accounts surfaced on the login screen. */
   readonly demoAccounts = computed(() => this.store.users());
@@ -91,7 +109,7 @@ export class AuthService {
     }
   }
 
-  /** First-time setup for accounts created by IT Admin (Spark plan — no Cloud Functions). */
+  /** First-time setup for accounts created by an IT Admin's invite. */
   async activateAccount(email: string, password: string, rememberMe = true): Promise<LoginResult> {
     this.loading.set(true);
     try {
@@ -119,7 +137,7 @@ export class AuthService {
           error: 'No invitation found for this email. Ask IT to create your account in User Management first.',
         };
       }
-      this.currentUser.set({ ...profile, lastLogin: new Date() });
+      this.setSignedInUser({ ...profile, lastLogin: new Date() });
       localStorage.setItem(REMEMBER_KEY, rememberMe ? '1' : '0');
       this.toast.success(`Welcome, ${profile.fullName}!`);
       return { ok: true };
@@ -133,6 +151,60 @@ export class AuthService {
         'auth/invalid-email': 'Enter a valid email address.',
       };
       return { ok: false, error: messages[code] ?? 'Unable to activate account.' };
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  /**
+   * New-company self-signup. Creates the Firebase Auth account client-side, then
+   * calls the `registerOrganization` Cloud Function (Admin SDK — the only place
+   * allowed to atomically create the org + subscription + first-admin user).
+   * If org creation fails after the Auth account was created, the function
+   * deletes the orphaned Auth account so the same email can retry.
+   */
+  async registerOrganization(orgName: string, email: string, password: string, contactPhone?: string): Promise<LoginResult> {
+    this.loading.set(true);
+    try {
+      if (this.useDemoAuth()) {
+        return { ok: false, error: 'Organization signup requires Firebase to be configured.' };
+      }
+      if (!this.auth || !this.functions) {
+        return { ok: false, error: 'Authentication service unavailable.' };
+      }
+      if (password.length < 6) {
+        return { ok: false, error: 'Password must be at least 6 characters.' };
+      }
+      if (!orgName.trim()) {
+        return { ok: false, error: 'Company name is required.' };
+      }
+
+      const normalized = email.trim().toLowerCase();
+      await setPersistence(this.auth, browserLocalPersistence);
+      await createUserWithEmailAndPassword(this.auth, normalized, password);
+
+      const call = httpsCallable<{ orgName: string; contactPhone?: string }, { orgId: string }>(
+        this.functions,
+        'registerOrganization',
+      );
+      await call({ orgName: orgName.trim(), contactPhone: contactPhone?.trim() || undefined });
+
+      const profile = await this.loadFirestoreProfile(this.auth.currentUser?.uid ?? '', normalized);
+      if (!profile) {
+        return { ok: false, error: 'Account created but the profile could not be loaded. Try signing in.' };
+      }
+      this.setSignedInUser({ ...profile, lastLogin: new Date() });
+      localStorage.setItem(REMEMBER_KEY, '1');
+      this.toast.success(`Welcome to Upstack Smart Gate System, ${profile.fullName}!`);
+      return { ok: true };
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? '';
+      const messages: Record<string, string> = {
+        'auth/email-already-in-use': 'An account already exists for this email. Try signing in instead.',
+        'auth/weak-password': 'Password must be at least 6 characters.',
+        'auth/invalid-email': 'Enter a valid email address.',
+      };
+      return { ok: false, error: messages[code] ?? (err as Error)?.message ?? 'Unable to create your organization.' };
     } finally {
       this.loading.set(false);
     }
@@ -159,6 +231,8 @@ export class AuthService {
         await signOut(this.auth);
       }
       this.currentUser.set(null);
+      this.platformAdminUser.set(null);
+      this.orgContext.setOrg(null, null);
       this.toast.info('You have been signed out.');
     } finally {
       this.loading.set(false);
@@ -185,7 +259,10 @@ export class AuthService {
   private initAuthListener(): void {
     if (this.useDemoAuth()) {
       const restored = this.restoreDemoSession();
-      this.currentUser.set(restored);
+      if (restored) {
+        this.currentUser.set(restored);
+        this.orgContext.setOrg(null, DEMO_ORG_ID);
+      }
       this.markReady();
       return;
     }
@@ -197,16 +274,30 @@ export class AuthService {
 
     onAuthStateChanged(this.auth, async (firebaseUser) => {
       if (firebaseUser) {
-        const profile = await this.resolveProfileAfterAuth(
-          firebaseUser.uid,
-          firebaseUser.email,
-        );
-        this.currentUser.set(profile);
+        const platformAdmin = await this.resolvePlatformAdmin(firebaseUser.uid, firebaseUser.email);
+        if (platformAdmin) {
+          this.platformAdminUser.set(platformAdmin);
+          this.currentUser.set(null);
+          this.orgContext.setOrg(null, null);
+        } else {
+          const profile = await this.resolveProfileAfterAuth(firebaseUser.uid, firebaseUser.email);
+          this.platformAdminUser.set(null);
+          this.currentUser.set(profile);
+          this.orgContext.setOrg(this.firestore, profile?.orgId ?? null);
+        }
       } else {
         this.currentUser.set(null);
+        this.platformAdminUser.set(null);
+        this.orgContext.setOrg(null, null);
       }
       this.markReady();
     });
+  }
+
+  private setSignedInUser(profile: AppUser): void {
+    this.platformAdminUser.set(null);
+    this.currentUser.set(profile);
+    this.orgContext.setOrg(this.useDemoAuth() ? null : this.firestore, profile.orgId);
   }
 
   private markReady(): void {
@@ -231,7 +322,7 @@ export class AuthService {
     }
 
     const signedIn: AppUser = { ...user, lastLogin: new Date() };
-    this.currentUser.set(signedIn);
+    this.setSignedInUser(signedIn);
     this.persistDemoSession(signedIn, rememberMe);
     localStorage.setItem(REMEMBER_KEY, rememberMe ? '1' : '0');
     this.toast.success(`Welcome back, ${signedIn.fullName}!`);
@@ -253,6 +344,17 @@ export class AuthService {
         rememberMe ? browserLocalPersistence : browserSessionPersistence,
       );
       const credential = await signInWithEmailAndPassword(this.auth, email.trim(), password);
+
+      const platformAdmin = await this.resolvePlatformAdmin(credential.user.uid, credential.user.email);
+      if (platformAdmin) {
+        this.platformAdminUser.set(platformAdmin);
+        this.currentUser.set(null);
+        this.orgContext.setOrg(null, null);
+        localStorage.setItem(REMEMBER_KEY, rememberMe ? '1' : '0');
+        this.toast.success(`Welcome back, ${platformAdmin.fullName}!`);
+        return { ok: true };
+      }
+
       const profile = await this.resolveProfileAfterAuth(
         credential.user.uid,
         credential.user.email,
@@ -263,7 +365,7 @@ export class AuthService {
         return {
           ok: false,
           error:
-            'Your Firebase login exists but has no Dessra profile. If IT just added you, use Activate Account. Otherwise ask IT to add you in User Management.',
+            'Your Firebase login exists but has no Upstack profile. If IT just added you, use Activate Account. Otherwise ask IT to add you in User Management.',
         };
       }
       if (!profile.active) {
@@ -271,7 +373,7 @@ export class AuthService {
         return { ok: false, error: 'This account has been deactivated.' };
       }
 
-      this.currentUser.set({ ...profile, lastLogin: new Date() });
+      this.setSignedInUser({ ...profile, lastLogin: new Date() });
       localStorage.setItem(REMEMBER_KEY, rememberMe ? '1' : '0');
       this.toast.success(`Welcome back, ${profile.fullName}!`);
       return { ok: true };
@@ -309,10 +411,10 @@ export class AuthService {
         return {
           ok: false,
           error:
-            'This email is already registered in Firebase but has no Dessra profile. Ask IT to recreate your invitation in User Management, then try Activate Account again.',
+            'This email is already registered in Firebase but has no Upstack profile. Ask IT to recreate your invitation in User Management, then try Activate Account again.',
         };
       }
-      this.currentUser.set({ ...profile, lastLogin: new Date() });
+      this.setSignedInUser({ ...profile, lastLogin: new Date() });
       localStorage.setItem(REMEMBER_KEY, rememberMe ? '1' : '0');
       this.toast.success(`Welcome, ${profile.fullName}!`);
       return { ok: true };
@@ -321,6 +423,23 @@ export class AuthService {
         ok: false,
         error: 'This email is already registered. Check your password, or use Sign In.',
       };
+    }
+  }
+
+  /** True if uid is a SaaS-operator (platform admin) account — not a tenant member. */
+  private async resolvePlatformAdmin(uid: string, email: string | null): Promise<PlatformAdminUser | null> {
+    if (!this.firestore) return null;
+    try {
+      const snap = await getDoc(doc(this.firestore, 'platformAdmins', uid));
+      if (!snap.exists()) return null;
+      const data = snap.data();
+      return {
+        uid,
+        email: (data['email'] as string) ?? email ?? '',
+        fullName: (data['fullName'] as string) ?? email ?? 'Platform Admin',
+      };
+    } catch {
+      return null;
     }
   }
 
@@ -340,53 +459,7 @@ export class AuthService {
       }
     }
 
-    if (normalized && (await this.canBootstrapFirstAdmin(normalized))) {
-      return this.bootstrapFirstAdmin(uid, normalized);
-    }
-
     return null;
-  }
-
-  private async canBootstrapFirstAdmin(email: string): Promise<boolean> {
-    if (!this.firestore) return false;
-
-    const allowed = environment.bootstrapAdminEmails ?? [];
-    if (allowed.length > 0 && !allowed.map((e) => e.toLowerCase()).includes(email)) {
-      return false;
-    }
-
-    const snap = await getDocs(query(collection(this.firestore, 'users'), limit(1)));
-    return snap.empty;
-  }
-
-  private async bootstrapFirstAdmin(uid: string, email: string): Promise<AppUser> {
-    if (!this.firestore) {
-      throw new Error('Firestore unavailable.');
-    }
-
-    const localPart = email.split('@')[0] ?? 'Administrator';
-    const profile: AppUser = {
-      uid,
-      fullName: localPart.replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      email,
-      role: UserRole.ITAdministrator,
-      active: true,
-      createdAt: new Date(),
-      lastLogin: new Date(),
-    };
-
-    await setDoc(doc(this.firestore, 'users', uid), {
-      fullName: profile.fullName,
-      email: profile.email,
-      role: profile.role,
-      department: null,
-      phone: null,
-      active: true,
-      createdAt: serverTimestamp(),
-    });
-
-    this.toast.info('Initial IT Administrator profile created for this account.');
-    return profile;
   }
 
   private async completeInviteProfile(uid: string, email: string): Promise<AppUser | null> {
@@ -396,8 +469,15 @@ export class AuthService {
     if (!inviteSnap.exists()) return null;
 
     const data = inviteSnap.data();
+    const orgId = data['orgId'] as string | undefined;
+    if (!orgId) {
+      // Legacy/malformed invite with no org — cannot complete under multi-tenant rules.
+      return null;
+    }
+
     const profile: AppUser = {
       uid,
+      orgId,
       fullName: (data['fullName'] as string) ?? email,
       email: (data['email'] as string) ?? email,
       role: data['role'] as UserRole,
@@ -409,6 +489,7 @@ export class AuthService {
     };
 
     await setDoc(doc(this.firestore, 'users', uid), {
+      orgId: profile.orgId,
       fullName: profile.fullName,
       email: profile.email,
       role: profile.role,
@@ -436,8 +517,12 @@ export class AuthService {
       }
 
       const data = snap.data();
+      const orgId = data['orgId'] as string | undefined;
+      if (!orgId) return null;
+
       return {
         uid,
+        orgId,
         fullName: (data['fullName'] as string) ?? email ?? 'User',
         email: (data['email'] as string) ?? email ?? '',
         role: data['role'] as UserRole,

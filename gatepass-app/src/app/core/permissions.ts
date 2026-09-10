@@ -21,7 +21,8 @@ export type Permission =
   | 'users.manage'
   | 'departments.manage'
   | 'system.config'
-  | 'resources';
+  | 'resources'
+  | 'billing';
 
 /** Roles allowed per permission (BRD §8 + requested matrix). */
 export const PERMISSIONS: Record<Permission, UserRole[]> = {
@@ -93,6 +94,7 @@ export const PERMISSIONS: Record<Permission, UserRole[]> = {
   'users.manage': [UserRole.ITAdministrator],
   'departments.manage': [UserRole.ITAdministrator],
   'system.config': [UserRole.ITAdministrator],
+  billing: [UserRole.ITAdministrator],
   resources: [
     UserRole.SecurityOfficer,
     UserRole.DepartmentOfficer,

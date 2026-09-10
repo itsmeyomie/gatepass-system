@@ -1,0 +1,28 @@
+<div class="callback-wrap">
+  <div class="card callback-card">
+    @switch (state()) {
+      @case ('verifying') {
+        <div class="spinner"></div>
+        <h2>Verifying your payment…</h2>
+        <p class="muted">This usually takes a few seconds.</p>
+      }
+      @case ('completed') {
+        <div class="icon success">✓</div>
+        <h2>Payment successful</h2>
+        <p class="muted">Your subscription has been updated.</p>
+        <button class="btn btn-primary" (click)="backToBilling()">Back to Billing</button>
+      }
+      @case ('failed') {
+        <div class="icon failed">✕</div>
+        <h2>Payment failed</h2>
+        <p class="muted">The payment did not complete. You can try again.</p>
+        <button class="btn btn-primary" (click)="backToBilling()">Back to Billing</button>
+      }
+      @case ('timeout') {
+        <h2>Still processing…</h2>
+        <p class="muted">We haven't received confirmation yet. Check back on the Billing page shortly.</p>
+        <button class="btn btn-outline" (click)="backToBilling()">Back to Billing</button>
+      }
+    }
+  </div>
+</div>

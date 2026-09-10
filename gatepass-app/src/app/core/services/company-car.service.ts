@@ -1,8 +1,6 @@
-import { DestroyRef, Injectable, computed, inject } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject } from '@angular/core';
 import {
   Firestore,
-  collection,
-  doc,
   getDocs,
   limit,
   onSnapshot,
@@ -13,9 +11,11 @@ import {
   updateDoc,
 } from '@angular/fire/firestore';
 import { DataStoreService } from './data-store.service';
+import { OrgContextService } from './org-context.service';
 import { CompanyCar, GatePassType } from '../models';
 import { environment } from '../../../environments/environment';
 import { firestoreDate } from '../utils/firestore-mapper';
+import { orgCollection, orgDoc } from '../utils/org-path.util';
 
 const DEFAULT_FLEET: Omit<CompanyCar, 'id'>[] = [
   { plateNumber: 'KDA 100D', make: 'Toyota', model: 'Hilux', color: 'White', department: 'Operations', lastOdometerKm: 45230, active: true },
@@ -27,6 +27,7 @@ const DEFAULT_FLEET: Omit<CompanyCar, 'id'>[] = [
 export class CompanyCarService {
   private readonly store = inject(DataStoreService);
   private readonly firestore = inject(Firestore, { optional: true });
+  private readonly orgContext = inject(OrgContextService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly companyCars = this.store.companyCars;
@@ -41,11 +42,15 @@ export class CompanyCarService {
   private fleetBootstrapped = false;
 
   constructor() {
-    if (this.useFirestore()) {
-      void this.bootstrapFleetIfEmpty();
-      this.startFirestoreListener();
-      this.destroyRef.onDestroy(() => this.unsubCars?.());
-    }
+    effect(() => {
+      const orgId = this.orgContext.orgId();
+      this.stopFirestoreListener();
+      if (this.useFirestore() && orgId) {
+        void this.bootstrapFleetIfEmpty(orgId);
+        this.startFirestoreListener(orgId);
+      }
+    });
+    this.destroyRef.onDestroy(() => this.stopFirestoreListener());
   }
 
   getById(id: string): CompanyCar | undefined {
@@ -79,8 +84,9 @@ export class CompanyCarService {
         c.id === id ? { ...c, lastOdometerKm: odometerKm, lastUpdated: new Date() } : c,
       ),
     );
-    if (this.useFirestore() && this.firestore) {
-      await updateDoc(doc(this.firestore, 'companyCars', id), {
+    const orgId = this.orgContext.orgId();
+    if (this.useFirestore() && this.firestore && orgId) {
+      await updateDoc(orgDoc(this.firestore, orgId, 'companyCars', id), {
         lastOdometerKm: odometerKm,
         lastUpdated: serverTimestamp(),
       });
@@ -100,14 +106,14 @@ export class CompanyCarService {
     return plate.toUpperCase().replace(/\s+/g, ' ').trim();
   }
 
-  private async bootstrapFleetIfEmpty(): Promise<void> {
+  private async bootstrapFleetIfEmpty(orgId: string): Promise<void> {
     if (!this.firestore || this.fleetBootstrapped) return;
-    const snap = await getDocs(query(collection(this.firestore, 'companyCars'), limit(1)));
+    const snap = await getDocs(query(orgCollection(this.firestore, orgId, 'companyCars'), limit(1)));
     if (snap.empty) {
       const ids = ['cc1', 'cc2', 'cc3'];
       for (let i = 0; i < DEFAULT_FLEET.length; i++) {
         const car = DEFAULT_FLEET[i];
-        await setDoc(doc(this.firestore, 'companyCars', ids[i]), {
+        await setDoc(orgDoc(this.firestore, orgId, 'companyCars', ids[i]), {
           ...car,
           lastUpdated: serverTimestamp(),
           createdAt: serverTimestamp(),
@@ -117,13 +123,18 @@ export class CompanyCarService {
     this.fleetBootstrapped = true;
   }
 
-  private startFirestoreListener(): void {
+  private startFirestoreListener(orgId: string): void {
     if (!this.firestore) return;
-    const q = query(collection(this.firestore, 'companyCars'), orderBy('plateNumber', 'asc'));
+    const q = query(orgCollection(this.firestore, orgId, 'companyCars'), orderBy('plateNumber', 'asc'));
     this.unsubCars = onSnapshot(q, (snap) => {
       const list = snap.docs.map((d) => this.mapCar(d.id, d.data() as Record<string, unknown>));
       this.store.companyCars.set(list);
     });
+  }
+
+  private stopFirestoreListener(): void {
+    this.unsubCars?.();
+    this.unsubCars = null;
   }
 
   private mapCar(id: string, data: Record<string, unknown>): CompanyCar {

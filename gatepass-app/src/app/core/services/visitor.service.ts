@@ -1,10 +1,8 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject } from '@angular/core';
 import {
   Firestore,
   addDoc,
-  collection,
   deleteDoc,
-  doc,
   getDoc,
   onSnapshot,
   orderBy,
@@ -14,10 +12,12 @@ import {
 } from '@angular/fire/firestore';
 import { DataStoreService } from './data-store.service';
 import { ApprovalRelayService } from './approval-relay.service';
+import { OrgContextService } from './org-context.service';
 import { Approval, Visitor, VisitStatus, isApprovalActionable, isApprovalFinal } from '../models';
 import { environment } from '../../../environments/environment';
 import { firestoreDate } from '../utils/firestore-mapper';
 import { normalizeDepartment } from '../utils/department.util';
+import { orgCollection, orgDoc } from '../utils/org-path.util';
 
 /**
  * Visitor registration, approval workflow and check-in/out (BRD §5.1, §5.2).
@@ -27,6 +27,7 @@ export class VisitorService {
   private readonly store = inject(DataStoreService);
   private readonly approvalRelay = inject(ApprovalRelayService);
   private readonly firestore = inject(Firestore, { optional: true });
+  private readonly orgContext = inject(OrgContextService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly visitors = this.store.visitors;
@@ -36,13 +37,14 @@ export class VisitorService {
   private unsubApprovals: (() => void) | null = null;
 
   constructor() {
-    if (this.useFirestore()) {
-      this.startFirestoreListeners();
-      this.destroyRef.onDestroy(() => {
-        this.unsubVisitors?.();
-        this.unsubApprovals?.();
-      });
-    }
+    effect(() => {
+      const orgId = this.orgContext.orgId();
+      this.stopFirestoreListeners();
+      if (this.useFirestore() && orgId) {
+        this.startFirestoreListeners(orgId);
+      }
+    });
+    this.destroyRef.onDestroy(() => this.stopFirestoreListeners());
   }
 
   getById(id: string): Visitor | undefined {
@@ -55,6 +57,7 @@ export class VisitorService {
   ): Promise<Visitor> {
     if (this.useFirestore()) {
       if (!this.firestore) throw new Error('Firestore unavailable.');
+      const orgId = this.requireOrgId();
       const payload = {
         fullName: data.fullName,
         idType: data.idType,
@@ -77,10 +80,12 @@ export class VisitorService {
         badgeNumber: this.generateBadgeNumber(),
         createdAt: serverTimestamp(),
       };
-      const ref = await addDoc(collection(this.firestore, 'visitors'), payload);
+      const ref = await addDoc(orgCollection(this.firestore, orgId, 'visitors'), payload);
       try {
-        // Spark plan: create approval client-side (Cloud Functions optional).
-        await addDoc(collection(this.firestore, 'approvals'), {
+        // A matching onVisitorRegistered Cloud Function also creates this approval
+        // server-side; this client-side write is a fallback if functions aren't
+        // deployed for a given tenant environment.
+        await addDoc(orgCollection(this.firestore, orgId, 'approvals'), {
           visitorId: ref.id,
           visitorName: data.fullName,
           department: normalizeDepartment(data.department),
@@ -90,7 +95,7 @@ export class VisitorService {
           requestedAt: serverTimestamp(),
         });
       } catch (err) {
-        await deleteDoc(doc(this.firestore, 'visitors', ref.id));
+        await deleteDoc(orgDoc(this.firestore, orgId, 'visitors', ref.id));
         throw new Error(
           'Visitor saved but approval was blocked. Sign in as Security Officer / Supervisor / IT Admin to register visitors.',
           { cause: err },
@@ -162,10 +167,11 @@ export class VisitorService {
 
     if (this.useFirestore()) {
       if (!this.firestore) return;
-      await updateDoc(doc(this.firestore, 'approvals', approvalId), approvalPatch);
+      const orgId = this.requireOrgId();
+      await updateDoc(orgDoc(this.firestore, orgId, 'approvals', approvalId), approvalPatch);
       const visitorId = await this.resolveVisitorIdForApproval(approvalId);
       if (visitorId) {
-        await updateDoc(doc(this.firestore, 'visitors', visitorId), {
+        await updateDoc(orgDoc(this.firestore, orgId, 'visitors', visitorId), {
           status: decision,
           ...(decision === VisitStatus.Approved ? { checkInTime: serverTimestamp() } : {}),
         });
@@ -209,12 +215,19 @@ export class VisitorService {
           : v,
       ),
     );
-    if (this.useFirestore() && this.firestore) {
-      void updateDoc(doc(this.firestore, 'visitors', visitorId), {
+    const orgId = this.orgContext.orgId();
+    if (this.useFirestore() && this.firestore && orgId) {
+      void updateDoc(orgDoc(this.firestore, orgId, 'visitors', visitorId), {
         status: VisitStatus.CheckedOut,
         checkOutTime: serverTimestamp(),
       });
     }
+  }
+
+  private requireOrgId(): string {
+    const orgId = this.orgContext.orgId();
+    if (!orgId) throw new Error('No organization context — sign in again.');
+    return orgId;
   }
 
   private useFirestore(): boolean {
@@ -226,27 +239,35 @@ export class VisitorService {
     );
   }
 
-  private startFirestoreListeners(): void {
+  private startFirestoreListeners(orgId: string): void {
     if (!this.firestore) return;
 
-    const visitorsQ = query(collection(this.firestore, 'visitors'), orderBy('createdAt', 'desc'));
+    const visitorsQ = query(orgCollection(this.firestore, orgId, 'visitors'), orderBy('createdAt', 'desc'));
     this.unsubVisitors = onSnapshot(visitorsQ, (snap) => {
       const list = snap.docs.map((d) => this.mapVisitor(d.id, d.data() as Record<string, unknown>));
       this.store.visitors.set(list);
     });
 
-    const approvalsQ = query(collection(this.firestore, 'approvals'), orderBy('requestedAt', 'desc'));
+    const approvalsQ = query(orgCollection(this.firestore, orgId, 'approvals'), orderBy('requestedAt', 'desc'));
     this.unsubApprovals = onSnapshot(approvalsQ, (snap) => {
       const list = snap.docs.map((d) => this.mapApproval(d.id, d.data() as Record<string, unknown>));
       this.store.approvals.set(list);
     });
   }
 
+  private stopFirestoreListeners(): void {
+    this.unsubVisitors?.();
+    this.unsubApprovals?.();
+    this.unsubVisitors = null;
+    this.unsubApprovals = null;
+  }
+
   private async resolveVisitorIdForApproval(approvalId: string): Promise<string | null> {
     const cached = this.store.approvals().find((a) => a.id === approvalId)?.visitorId;
     if (cached) return cached;
-    if (!this.firestore) return null;
-    const snap = await getDoc(doc(this.firestore, 'approvals', approvalId));
+    const orgId = this.orgContext.orgId();
+    if (!this.firestore || !orgId) return null;
+    const snap = await getDoc(orgDoc(this.firestore, orgId, 'approvals', approvalId));
     if (!snap.exists()) return null;
     const visitorId = snap.data()['visitorId'];
     return typeof visitorId === 'string' && visitorId.trim() ? visitorId : null;
@@ -255,8 +276,9 @@ export class VisitorService {
   private async resolveCurrentDecision(approvalId: string): Promise<VisitStatus | null> {
     const cached = this.store.approvals().find((a) => a.id === approvalId)?.decision;
     if (cached) return cached;
-    if (!this.firestore) return null;
-    const snap = await getDoc(doc(this.firestore, 'approvals', approvalId));
+    const orgId = this.orgContext.orgId();
+    if (!this.firestore || !orgId) return null;
+    const snap = await getDoc(orgDoc(this.firestore, orgId, 'approvals', approvalId));
     if (!snap.exists()) return null;
     const decision = snap.data()['decision'];
     return typeof decision === 'string' ? (decision as VisitStatus) : VisitStatus.Pending;

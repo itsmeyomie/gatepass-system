@@ -334,7 +334,7 @@ export class UserManagement {
 
 
 
-  private blank(): Omit<AppUser, 'uid' | 'createdAt' | 'active'> & { password: string } {
+  private blank(): Omit<AppUser, 'uid' | 'orgId' | 'createdAt' | 'active'> & { password: string } {
 
     return {
 

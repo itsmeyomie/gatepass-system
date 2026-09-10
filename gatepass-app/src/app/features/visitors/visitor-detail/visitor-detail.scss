@@ -57,7 +57,8 @@
   font-family: var(--font-base);
 }
 .vbadge-head {
-  background: var(--gradient-brand);
+  background: var(--color-purple-deep);
+  border-bottom: 3px solid var(--color-pink-dark);
   color: #fff;
   padding: 12px 14px;
   display: flex;

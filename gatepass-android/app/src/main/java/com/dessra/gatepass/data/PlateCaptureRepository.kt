@@ -102,7 +102,7 @@ class PlateCaptureRepository(
             "ocrConfidence" to ocrConfidence,
         )
 
-        val docRef = fs.collection("plateCaptures").add(docData).await()
+        val docRef = fs.orgCollection(user.orgId, "plateCaptures").add(docData).await()
         val capture = PlateCapture(
             id = docRef.id,
             imageUrl = upload.imageUrl,

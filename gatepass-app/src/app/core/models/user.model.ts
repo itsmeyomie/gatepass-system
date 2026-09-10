@@ -12,6 +12,8 @@ export enum UserRole {
 
 export interface AppUser {
   uid: string;
+  /** Tenant this user belongs to — see core/models/organization.model.ts. */
+  orgId: string;
   fullName: string;
   email: string;
   role: UserRole;

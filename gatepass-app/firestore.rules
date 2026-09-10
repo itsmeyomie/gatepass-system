@@ -1,227 +1,168 @@
 rules_version = '2';
 
-
-
 service cloud.firestore {
-
   match /databases/{database}/documents {
 
-
-
     function isSignedIn() {
-
       return request.auth != null;
-
     }
-
-
 
     function userProfile() {
-
       return get(/databases/$(database)/documents/users/$(request.auth.uid));
-
     }
-
-
 
     function hasUserProfile() {
-
       return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
-
     }
-
-
 
     function userRole() {
-
       return userProfile().data.role;
-
     }
-
-
 
     function hasRole(role) {
-
       return hasUserProfile() && userRole() == role;
-
     }
-
-
 
     function isItAdmin() {
-
       return hasRole('IT Administrator');
-
     }
-
-
 
     function hasAnyRole(roles) {
-
       return hasUserProfile() && userRole() in roles;
-
     }
 
+    // Multi-tenant isolation: orgId comes from the path segment, compared
+    // against the caller's own profile doc — structural, not conventional.
+    function userOrgId() {
+      return userProfile().data.orgId;
+    }
 
+    function sameOrg(orgId) {
+      return hasUserProfile() && userOrgId() == orgId;
+    }
 
-    // User profiles. IT Administrators manage accounts; users may update FCM tokens.
+    // SaaS-operator accounts. Not tenant members — presence of the doc alone
+    // is the authorization signal. Provisioned only via Admin SDK / Console.
+    function isPlatformAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/platformAdmins/$(request.auth.uid));
+    }
 
+    match /platformAdmins/{uid} {
+      allow read: if isPlatformAdmin();
+      allow write: if false;
+    }
+
+    // User profiles stay top-level — login must resolve a profile by uid alone,
+    // before the client knows which org subtree to read. Every doc carries orgId.
     match /users/{userId} {
-
-      allow read: if isSignedIn();
-
-      allow create: if isItAdmin()
-
-        || (isSignedIn() && request.auth.uid == userId);
-
-      allow delete: if isItAdmin();
-
-      allow update: if isItAdmin()
-
+      allow read: if isSignedIn()
+        && (request.auth.uid == userId || sameOrg(resource.data.orgId) || isPlatformAdmin());
+      // Self-create is for completing an invite only — the orgId being written
+      // must match an existing invite for this exact email, so a signed-in user
+      // cannot self-declare membership in an arbitrary organization.
+      allow create: if (isItAdmin() && sameOrg(request.resource.data.orgId))
+        || (isSignedIn() && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/userInvites/$(request.auth.token.email))
+          && get(/databases/$(database)/documents/userInvites/$(request.auth.token.email)).data.orgId == request.resource.data.orgId);
+      allow delete: if isItAdmin() && sameOrg(resource.data.orgId);
+      allow update: if (isItAdmin() && sameOrg(resource.data.orgId))
         || (isSignedIn()
-
           && request.auth.uid == userId
-
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmTokens']));
-
     }
-
-
 
     match /userInvites/{emailId} {
-
-      allow read: if isItAdmin()
-
+      allow read: if (isItAdmin() && sameOrg(resource.data.orgId))
         || (isSignedIn() && request.auth.token.email == emailId);
-
-      allow create, update, delete: if isItAdmin();
-
+      allow create, update, delete: if isItAdmin() && sameOrg(request.resource.data.orgId);
     }
 
+    // Tenant record. Created only by the registerOrganization Cloud Function
+    // (Admin SDK bypasses rules) — clients never write it directly.
+    match /organizations/{orgId} {
+      allow read: if sameOrg(orgId) || isPlatformAdmin();
+      allow write: if false;
 
+      // Billing — never client-writable. initiatePesapalPayment / pesapalIpnCallback
+      // (Admin SDK) are the only writers.
+      match /subscription/{docId} {
+        allow read: if sameOrg(orgId) || isPlatformAdmin();
+        allow write: if false;
+      }
 
-    // Visitors: security registers/checks; departments update approval status.
+      match /paymentTransactions/{txId} {
+        allow read: if (sameOrg(orgId) && isItAdmin()) || isPlatformAdmin();
+        allow write: if false;
+      }
 
-    match /visitors/{docId} {
+      // Visitors: security registers/checks; departments update approval status.
+      match /visitors/{docId} {
+        allow read: if sameOrg(orgId);
+        allow create, update: if sameOrg(orgId)
+          && hasAnyRole(['Security Officer', 'Department Officer', 'Security Supervisor', 'IT Administrator']);
+        allow delete: if sameOrg(orgId) && isItAdmin();
+      }
 
-      allow read: if isSignedIn();
+      // Approvals: created by security, actioned by department officers.
+      match /approvals/{docId} {
+        allow read: if sameOrg(orgId);
+        allow create: if sameOrg(orgId) && hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+        allow update: if sameOrg(orgId) && hasAnyRole(['Department Officer', 'Security Supervisor', 'IT Administrator']);
+      }
 
-      allow create, update: if hasAnyRole(['Security Officer', 'Department Officer', 'Security Supervisor', 'IT Administrator']);
+      // Vehicles managed by security.
+      match /vehicles/{docId} {
+        allow read: if sameOrg(orgId);
+        allow create, update: if sameOrg(orgId) && hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+        allow delete: if sameOrg(orgId) && isItAdmin();
+      }
 
-      allow delete: if isItAdmin();
+      // Reference data.
+      match /employees/{docId} {
+        allow read: if sameOrg(orgId);
+        allow write: if sameOrg(orgId) && hasAnyRole(['IT Administrator', 'Security Supervisor']);
+      }
 
+      match /suppliers/{docId} {
+        allow read: if sameOrg(orgId);
+        allow write: if sameOrg(orgId) && hasAnyRole(['IT Administrator', 'Security Supervisor']);
+      }
+
+      // Reserved — not wired to a client yet, added now to avoid a second rules
+      // rewrite once department.service.ts goes live.
+      match /departments/{docId} {
+        allow read: if sameOrg(orgId);
+        allow write: if sameOrg(orgId) && isItAdmin();
+      }
+
+      match /gatePasses/{docId} {
+        allow read: if sameOrg(orgId);
+        allow create, update: if sameOrg(orgId) && hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+        allow delete: if sameOrg(orgId) && isItAdmin();
+      }
+
+      // Company fleet vehicles — IT Admin manages; security reads for gate checks.
+      match /companyCars/{docId} {
+        allow read: if sameOrg(orgId);
+        allow create, update, delete: if sameOrg(orgId) && hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+      }
+
+      // Entry/exit audit log with plate and odometer captures.
+      match /companyCarLogs/{docId} {
+        allow read: if sameOrg(orgId);
+        allow create: if sameOrg(orgId) && hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator'])
+          && request.resource.data.capturedBy == request.auth.uid;
+        allow update, delete: if sameOrg(orgId) && isItAdmin();
+      }
+
+      // Plate captures from Android field app — officers upload; supervisors review.
+      match /plateCaptures/{docId} {
+        allow read: if sameOrg(orgId) && hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+        allow create: if sameOrg(orgId) && hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator'])
+          && request.resource.data.capturedBy == request.auth.uid;
+        allow update: if sameOrg(orgId) && hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
+        allow delete: if sameOrg(orgId) && isItAdmin();
+      }
     }
-
-
-
-    // Approvals: created by security, actioned by department officers.
-
-    match /approvals/{docId} {
-
-      allow read: if isSignedIn();
-
-      allow create: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-
-      allow update: if hasAnyRole(['Department Officer', 'Security Supervisor', 'IT Administrator']);
-
-    }
-
-
-
-    // Vehicles managed by security.
-
-    match /vehicles/{docId} {
-
-      allow read: if isSignedIn();
-
-      allow create, update: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-
-      allow delete: if isItAdmin();
-
-    }
-
-
-
-    // Reference data.
-
-    match /employees/{docId} {
-
-      allow read: if isSignedIn();
-
-      allow write: if hasAnyRole(['IT Administrator', 'Security Supervisor']);
-
-    }
-
-
-
-    match /suppliers/{docId} {
-
-      allow read: if isSignedIn();
-
-      allow write: if hasAnyRole(['IT Administrator', 'Security Supervisor']);
-
-    }
-
-
-
-    match /gatePasses/{docId} {
-
-      allow read: if isSignedIn();
-
-      allow create, update: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-
-      allow delete: if isItAdmin();
-
-    }
-
-
-
-    // Company fleet vehicles — IT Admin manages; security reads for gate checks.
-
-    match /companyCars/{docId} {
-
-      allow read: if isSignedIn();
-
-      allow create, update, delete: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-
-    }
-
-
-
-    // Entry/exit audit log with plate and odometer captures.
-
-    match /companyCarLogs/{docId} {
-
-      allow read: if isSignedIn();
-
-      allow create: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator'])
-
-        && request.resource.data.capturedBy == request.auth.uid;
-
-      allow update, delete: if isItAdmin();
-
-    }
-
-
-
-    // Plate captures from Android field app — officers upload; supervisors review.
-
-    match /plateCaptures/{docId} {
-
-      allow read: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-
-      allow create: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator'])
-
-        && request.resource.data.capturedBy == request.auth.uid;
-
-      allow update: if hasAnyRole(['Security Officer', 'Security Supervisor', 'IT Administrator']);
-
-      allow delete: if isItAdmin();
-
-    }
-
   }
-
 }
-
-

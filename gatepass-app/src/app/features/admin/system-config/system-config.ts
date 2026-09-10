@@ -27,7 +27,7 @@ export class SystemConfig {
   readonly saving = signal(false);
 
   settings: SystemSettings = {
-    siteName: 'Dessra Smart Gate System',
+    siteName: 'Upstack Smart Gate System',
     badgePrefix: 'VB',
     gatePassPrefix: 'GP',
     autoApproveKnownSuppliers: false,
@@ -47,7 +47,7 @@ export class SystemConfig {
 
   reset(): void {
     this.settings = {
-      siteName: 'Dessra Smart Gate System',
+      siteName: 'Upstack Smart Gate System',
       badgePrefix: 'VB',
       gatePassPrefix: 'GP',
       autoApproveKnownSuppliers: false,

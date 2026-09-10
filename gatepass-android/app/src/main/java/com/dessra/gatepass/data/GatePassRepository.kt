@@ -69,7 +69,7 @@ class GatePassRepository(
             scope.launch {
                 auth.currentUser.collect { user ->
                     if (user != null) {
-                        syncFleetFromFirestore()
+                        syncFleetFromFirestore(user.orgId)
                     } else {
                         stopFirestoreListeners()
                     }
@@ -78,11 +78,11 @@ class GatePassRepository(
         }
     }
 
-    private suspend fun syncFleetFromFirestore() {
+    private suspend fun syncFleetFromFirestore(orgId: String) {
         try {
             ensureFirestoreAuthReady()
-            bootstrapFleetIfEmpty()
-            startFirestoreListeners()
+            bootstrapFleetIfEmpty(orgId)
+            startFirestoreListeners(orgId)
         } catch (error: Exception) {
             Log.w(TAG, "Company fleet Firestore sync failed; using local fallback", error)
             applyLocalFleetFallback()
@@ -195,9 +195,10 @@ class GatePassRepository(
             odometerPhotoUrl = odometerPhotoUrl ?: localPhotoPath,
         )
 
-        if (useFirestore && firestore != null) {
+        val orgId = authRepository?.orgId
+        if (useFirestore && firestore != null && orgId != null) {
             return@withContext runCatching {
-                val passRef = firestore.collection("gatePasses").document(passId)
+                val passRef = firestore.orgCollection(orgId, "gatePasses").document(passId)
                 val updatedLogs = pass.mileageLogs + exitLog
                 passRef.update(
                     mapOf(
@@ -208,7 +209,7 @@ class GatePassRepository(
                 ).await()
 
                 pass.referenceId?.let { carId ->
-                    firestore.collection("companyCars").document(carId).update(
+                    firestore.orgCollection(orgId, "companyCars").document(carId).update(
                         mapOf(
                             "lastOdometerKm" to odometerKm,
                             "lastUpdated" to FieldValue.serverTimestamp(),
@@ -220,6 +221,7 @@ class GatePassRepository(
 
                 try {
                     writeCompanyCarLog(
+                        orgId = orgId,
                         carId = pass.referenceId ?: "",
                         passId = passId,
                         fleetPlateNumber = pass.plateNumber,
@@ -280,7 +282,8 @@ class GatePassRepository(
 
         val passNumber = generatePassNumber(GatePassType.CompanyCar)
 
-        if (useFirestore && firestore != null) {
+        val orgId = authRepository?.orgId
+        if (useFirestore && firestore != null && orgId != null) {
             return@withContext runCatching {
                 val passData = hashMapOf(
                     "passNumber" to passNumber,
@@ -296,9 +299,9 @@ class GatePassRepository(
                     "issuedAt" to FieldValue.serverTimestamp(),
                     "mileageLogs" to listOf(mileageRecordToMap(entryLog)),
                 )
-                val docRef = firestore.collection("gatePasses").add(passData).await()
+                val docRef = firestore.orgCollection(orgId, "gatePasses").add(passData).await()
 
-                firestore.collection("companyCars").document(carId).update(
+                firestore.orgCollection(orgId, "companyCars").document(carId).update(
                     mapOf(
                         "lastOdometerKm" to odometerKm,
                         "lastUpdated" to FieldValue.serverTimestamp(),
@@ -324,6 +327,7 @@ class GatePassRepository(
 
                 try {
                     writeCompanyCarLog(
+                        orgId = orgId,
                         carId = carId,
                         passId = docRef.id,
                         fleetPlateNumber = plateNumber,
@@ -413,7 +417,8 @@ class GatePassRepository(
 
         val passNumber = generatePassNumber(GatePassType.CompanyCar)
 
-        if (useFirestore && firestore != null) {
+        val orgId = authRepository?.orgId
+        if (useFirestore && firestore != null && orgId != null) {
             return@withContext runCatching {
                 val passData = hashMapOf(
                     "passNumber" to passNumber,
@@ -431,9 +436,9 @@ class GatePassRepository(
                         mileageRecordToMap(exitLog),
                     ),
                 )
-                val docRef = firestore.collection("gatePasses").add(passData).await()
+                val docRef = firestore.orgCollection(orgId, "gatePasses").add(passData).await()
 
-                firestore.collection("companyCars").document(carId).update(
+                firestore.orgCollection(orgId, "companyCars").document(carId).update(
                     mapOf(
                         "lastOdometerKm" to odometerKm,
                         "lastUpdated" to FieldValue.serverTimestamp(),
@@ -459,6 +464,7 @@ class GatePassRepository(
 
                 try {
                     writeCompanyCarLog(
+                        orgId = orgId,
                         carId = carId,
                         passId = docRef.id,
                         fleetPlateNumber = car.plateNumber,
@@ -497,6 +503,7 @@ class GatePassRepository(
     }
 
     private suspend fun writeCompanyCarLog(
+        orgId: String,
         carId: String,
         passId: String,
         fleetPlateNumber: String?,
@@ -510,7 +517,7 @@ class GatePassRepository(
     ) {
         val fs = firestore ?: return
         val user = authRepository?.currentUser?.value
-        fs.collection("companyCarLogs").add(
+        fs.orgCollection(orgId, "companyCarLogs").add(
             mapOf(
                 "carId" to carId,
                 "passId" to passId,
@@ -570,20 +577,20 @@ class GatePassRepository(
         carId?.let { updateLastOdometer(it, odometerKm) }
     }
 
-    private suspend fun bootstrapFleetIfEmpty() {
+    private suspend fun bootstrapFleetIfEmpty(orgId: String) {
         val fs = firestore ?: return
         if (fleetBootstrapped) return
-        val snap = fs.collection("companyCars").limit(1).get().await()
+        val snap = fs.orgCollection(orgId, "companyCars").limit(1).get().await()
         if (snap.isEmpty) {
-            seedDefaultFleetToFirestore()
+            seedDefaultFleetToFirestore(orgId)
         }
         fleetBootstrapped = true
     }
 
-    private suspend fun seedDefaultFleetToFirestore() {
+    private suspend fun seedDefaultFleetToFirestore(orgId: String) {
         val fs = firestore ?: return
         for (car in seedCompanyCars()) {
-            fs.collection("companyCars").document(car.id).set(
+            fs.orgCollection(orgId, "companyCars").document(car.id).set(
                 mapOf(
                     "plateNumber" to car.plateNumber,
                     "make" to car.make,
@@ -606,11 +613,11 @@ class GatePassRepository(
         passesListener = null
     }
 
-    private fun startFirestoreListeners() {
+    private fun startFirestoreListeners(orgId: String) {
         val fs = firestore ?: return
         stopFirestoreListeners()
 
-        carsListener = fs.collection("companyCars")
+        carsListener = fs.orgCollection(orgId, "companyCars")
             .orderBy("plateNumber", Query.Direction.ASCENDING)
             .addSnapshotListener { snap, error ->
                 if (error != null) {
@@ -637,7 +644,7 @@ class GatePassRepository(
                 }
             }
 
-        passesListener = fs.collection("gatePasses")
+        passesListener = fs.orgCollection(orgId, "gatePasses")
             .whereEqualTo("type", GatePassType.CompanyCar.label)
             .addSnapshotListener { snap, error ->
                 if (error != null) {

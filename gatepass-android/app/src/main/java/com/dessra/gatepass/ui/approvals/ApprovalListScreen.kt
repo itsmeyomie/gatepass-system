@@ -91,7 +91,7 @@ fun ApprovalListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(GatePassColors.Background),
+                .background(GatePassColors.AppBackgroundBrush),
         ) {
             Row(
                 modifier = Modifier

@@ -1,0 +1,43 @@
+<div class="page-header">
+  <div>
+    <h1>Organizations</h1>
+    <p class="subtitle">All tenants on Upstack Smart Gate System and their subscription status.</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="card"><p class="empty-state">Loading…</p></div>
+} @else if (!rows().length) {
+  <div class="card"><p class="empty-state">No organizations yet.</p></div>
+} @else {
+  <div class="card">
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Contact</th>
+            <th>Status</th>
+            <th>Onboarding fee</th>
+            <th>Trial ends</th>
+            <th>Current period ends</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.org.id) {
+            <tr>
+              <td class="cell-main">{{ row.org.name }}</td>
+              <td>{{ row.org.contactEmail }}</td>
+              <td><span class="badge" [class]="'badge-' + state(row)">{{ state(row) }}</span></td>
+              <td>{{ row.subscription?.onboardingFeePaid ? 'Paid' : 'Unpaid' }}</td>
+              <td>{{ row.subscription?.trialEndsAt | date: 'mediumDate' }}</td>
+              <td>{{ row.subscription?.currentPeriodEnd ? (row.subscription!.currentPeriodEnd | date: 'mediumDate') : '—' }}</td>
+              <td>{{ row.org.createdAt | date: 'mediumDate' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

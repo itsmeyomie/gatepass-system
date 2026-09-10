@@ -104,7 +104,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             GatePassTopBar(
-                title = "Dessra Smart Gate",
+                title = "Upstack Smart Gate",
                 subtitle = AppRoles.consoleTitle(role),
                 onLogout = onLogout,
             )
@@ -114,7 +114,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(GatePassColors.Background)
+                .background(GatePassColors.AppBackgroundBrush)
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
         ) {

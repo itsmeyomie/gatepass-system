@@ -9,3 +9,6 @@ export * from './gate-pass.model';
 export * from './supplier.model';
 export * from './dashboard.model';
 export * from './plate-capture.model';
+export * from './organization.model';
+export * from './subscription.model';
+export * from './payment-transaction.model';

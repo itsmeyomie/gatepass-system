@@ -98,8 +98,9 @@ export class DataStoreService {
     this.users.set([
       {
         uid: 'u_security',
+        orgId: 'demo-org',
         fullName: 'James Mwangi',
-        email: 'security@dessra.com',
+        email: 'security@acmelogistics.com',
         role: UserRole.SecurityOfficer,
         phone: '+254700111222',
         active: true,
@@ -107,8 +108,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_department',
+        orgId: 'demo-org',
         fullName: 'Aisha Hassan',
-        email: 'dept@dessra.com',
+        email: 'dept@acmelogistics.com',
         role: UserRole.DepartmentOfficer,
         department: 'Procurement',
         phone: '+254700333444',
@@ -117,8 +119,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_procurement',
+        orgId: 'demo-org',
         fullName: 'Aisha Hassan',
-        email: 'procurement@dessra.com',
+        email: 'procurement@acmelogistics.com',
         role: UserRole.DepartmentOfficer,
         department: 'Procurement',
         phone: '+254700333445',
@@ -127,8 +130,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_finance',
+        orgId: 'demo-org',
         fullName: 'Daniel Kipchoge',
-        email: 'finance@dessra.com',
+        email: 'finance@acmelogistics.com',
         role: UserRole.DepartmentOfficer,
         department: 'Finance',
         phone: '+254700333446',
@@ -137,8 +141,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_hr',
+        orgId: 'demo-org',
         fullName: 'Mary Achieng',
-        email: 'hr@dessra.com',
+        email: 'hr@acmelogistics.com',
         role: UserRole.DepartmentOfficer,
         department: 'Human Resources',
         phone: '+254700333447',
@@ -147,8 +152,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_ict',
+        orgId: 'demo-org',
         fullName: 'Brian Mutua',
-        email: 'ict@dessra.com',
+        email: 'ict@acmelogistics.com',
         role: UserRole.DepartmentOfficer,
         department: 'ICT',
         phone: '+254700333448',
@@ -157,8 +163,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_operations',
+        orgId: 'demo-org',
         fullName: 'Faith Njeri',
-        email: 'operations@dessra.com',
+        email: 'operations@acmelogistics.com',
         role: UserRole.DepartmentOfficer,
         department: 'Operations',
         phone: '+254700333449',
@@ -167,8 +174,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_warehouse',
+        orgId: 'demo-org',
         fullName: 'Samuel Barasa',
-        email: 'warehouse@dessra.com',
+        email: 'warehouse@acmelogistics.com',
         role: UserRole.DepartmentOfficer,
         department: 'Warehouse',
         phone: '+254700333450',
@@ -177,8 +185,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_supervisor',
+        orgId: 'demo-org',
         fullName: 'Peter Otieno',
-        email: 'supervisor@dessra.com',
+        email: 'supervisor@acmelogistics.com',
         role: UserRole.SecuritySupervisor,
         phone: '+254700555666',
         active: true,
@@ -186,8 +195,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_admin',
+        orgId: 'demo-org',
         fullName: 'Hamisi Amani',
-        email: 'admin@dessra.com',
+        email: 'admin@acmelogistics.com',
         role: UserRole.ITAdministrator,
         phone: '+254700777888',
         active: true,
@@ -195,8 +205,9 @@ export class DataStoreService {
       },
       {
         uid: 'u_management',
+        orgId: 'demo-org',
         fullName: 'Grace Wanjiru',
-        email: 'management@dessra.com',
+        email: 'management@acmelogistics.com',
         role: UserRole.Management,
         phone: '+254700999000',
         active: true,
@@ -207,13 +218,13 @@ export class DataStoreService {
 
   private seedEmployees(): void {
     this.employees.set([
-      { id: 'e1', name: 'Aisha Hassan', department: 'Procurement', extension: '101', mobile: '+254712000101', email: 'aisha.hassan@dessra.co.ke', approvalAuthority: true, title: 'Procurement Lead' },
-      { id: 'e2', name: 'Daniel Kipchoge', department: 'Finance', extension: '102', mobile: '+254712000102', email: 'daniel.k@dessra.co.ke', approvalAuthority: true, title: 'Finance Manager' },
-      { id: 'e3', name: 'Mary Achieng', department: 'Human Resources', extension: '103', mobile: '+254712000103', email: 'mary.a@dessra.co.ke', approvalAuthority: true, title: 'HR Officer' },
-      { id: 'e4', name: 'Brian Mutua', department: 'ICT', extension: '104', mobile: '+254712000104', email: 'brian.m@dessra.co.ke', approvalAuthority: false, title: 'Systems Engineer' },
-      { id: 'e5', name: 'Faith Njeri', department: 'Operations', extension: '105', mobile: '+254712000105', email: 'faith.n@dessra.co.ke', approvalAuthority: true, title: 'Operations Manager' },
-      { id: 'e6', name: 'Samuel Barasa', department: 'Warehouse', extension: '106', mobile: '+254712000106', email: 'samuel.b@dessra.co.ke', approvalAuthority: true, title: 'Warehouse Supervisor' },
-      { id: 'e7', name: 'Lydia Wambui', department: 'Procurement', extension: '107', mobile: '+254712000107', email: 'lydia.w@dessra.co.ke', approvalAuthority: false, title: 'Procurement Assistant' },
+      { id: 'e1', name: 'Aisha Hassan', department: 'Procurement', extension: '101', mobile: '+254712000101', email: 'aisha.hassan@acmelogistics.com', approvalAuthority: true, title: 'Procurement Lead' },
+      { id: 'e2', name: 'Daniel Kipchoge', department: 'Finance', extension: '102', mobile: '+254712000102', email: 'daniel.k@acmelogistics.com', approvalAuthority: true, title: 'Finance Manager' },
+      { id: 'e3', name: 'Mary Achieng', department: 'Human Resources', extension: '103', mobile: '+254712000103', email: 'mary.a@acmelogistics.com', approvalAuthority: true, title: 'HR Officer' },
+      { id: 'e4', name: 'Brian Mutua', department: 'ICT', extension: '104', mobile: '+254712000104', email: 'brian.m@acmelogistics.com', approvalAuthority: false, title: 'Systems Engineer' },
+      { id: 'e5', name: 'Faith Njeri', department: 'Operations', extension: '105', mobile: '+254712000105', email: 'faith.n@acmelogistics.com', approvalAuthority: true, title: 'Operations Manager' },
+      { id: 'e6', name: 'Samuel Barasa', department: 'Warehouse', extension: '106', mobile: '+254712000106', email: 'samuel.b@acmelogistics.com', approvalAuthority: true, title: 'Warehouse Supervisor' },
+      { id: 'e7', name: 'Lydia Wambui', department: 'Procurement', extension: '107', mobile: '+254712000107', email: 'lydia.w@acmelogistics.com', approvalAuthority: false, title: 'Procurement Assistant' },
     ]);
   }
 

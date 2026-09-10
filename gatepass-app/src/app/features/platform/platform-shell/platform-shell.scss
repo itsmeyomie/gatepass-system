@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.topbar {
+  height: var(--header-height);
+  flex-shrink: 0;
+  background: var(--color-purple-deep);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+.brand { font-weight: 700; }
+.user-menu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.user-menu .muted { color: rgba(255, 255, 255, 0.75); }
+.user-menu .btn-ghost {
+  color: #fff;
+}
+.user-menu .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px;
+}

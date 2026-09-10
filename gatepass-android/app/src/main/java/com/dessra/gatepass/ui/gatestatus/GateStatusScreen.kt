@@ -84,7 +84,7 @@ fun GateStatusScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(GatePassColors.Background),
+                .background(GatePassColors.AppBackgroundBrush),
         ) {
             Text(
                 text = "See when departments approve, deny, or hold visitors you registered.",

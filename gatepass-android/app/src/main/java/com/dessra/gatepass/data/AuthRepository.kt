@@ -36,6 +36,10 @@ class AuthRepository(private val context: Context) {
     private val _currentUser = MutableStateFlow<AppUser?>(null)
     val currentUser: StateFlow<AppUser?> = _currentUser.asStateFlow()
 
+    /** Tenant of the signed-in user — every operational Firestore path is scoped under this. */
+    val orgId: String?
+        get() = _currentUser.value?.orgId
+
     /** Bumped on logout so in-flight profile loads cannot re-authenticate the user. */
     @Volatile
     private var sessionGeneration = 0
@@ -65,7 +69,7 @@ class AuthRepository(private val context: Context) {
             val normalized = email.trim().lowercase()
             val credential = firebaseAuth.createUserWithEmailAndPassword(normalized, password).await()
             val user = credential.user ?: return Result.failure(IllegalStateException("No user returned"))
-            val profile = resolveProfileAfterAuth(user, normalized) ?: run {
+            val profile = resolveProfileAfterAuth(user) ?: run {
                 auth?.signOut()
                 return Result.failure(
                     IllegalStateException("No invitation for this email. Ask IT to create your account."),
@@ -99,10 +103,10 @@ class AuthRepository(private val context: Context) {
             val normalized = email.trim().lowercase()
             val credential = firebaseAuth.signInWithEmailAndPassword(normalized, password).await()
             val user = credential.user ?: return Result.failure(IllegalStateException("No user returned"))
-            val profile = resolveProfileAfterAuth(user, normalized)
+            val profile = resolveProfileAfterAuth(user)
                 ?: return Result.failure(
                     IllegalStateException(
-                        "Your login exists but has no Dessra profile. Try Activate Account or ask IT.",
+                        "Your login exists but has no Upstack profile. Try Activate Account or ask IT.",
                     ),
                 )
             publishSession(profile, user.uid)
@@ -119,47 +123,9 @@ class AuthRepository(private val context: Context) {
         }
     }
 
-    private suspend fun resolveProfileAfterAuth(user: FirebaseUser, email: String): AppUser? {
+    private suspend fun resolveProfileAfterAuth(user: FirebaseUser): AppUser? {
         loadProfile(user)?.let { return it }
-        completeInviteProfile(user)?.let { return it }
-        if (canBootstrapFirstAdmin(email)) {
-            return bootstrapFirstAdmin(user.uid, email)
-        }
-        return null
-    }
-
-    private suspend fun canBootstrapFirstAdmin(email: String): Boolean {
-        val fs = firestore ?: return false
-        val snap = fs.collection("users").limit(1).get().await()
-        return snap.isEmpty
-    }
-
-    private suspend fun bootstrapFirstAdmin(uid: String, email: String): AppUser {
-        val fs = firestore ?: throw IllegalStateException("Firestore unavailable")
-        val localPart = email.substringBefore('@').replace(Regex("[._-]"), " ")
-            .split(' ')
-            .joinToString(" ") { part ->
-                part.replaceFirstChar { c -> c.uppercaseChar() }
-            }
-        val profile = AppUser(
-            uid = uid,
-            fullName = localPart.ifBlank { "Administrator" },
-            email = email,
-            role = "IT Administrator",
-            department = null,
-        )
-        fs.collection("users").document(uid).set(
-            hashMapOf(
-                "fullName" to profile.fullName,
-                "email" to profile.email,
-                "role" to profile.role,
-                "department" to null,
-                "phone" to null,
-                "active" to true,
-                "createdAt" to FieldValue.serverTimestamp(),
-            ),
-        ).await()
-        return profile
+        return completeInviteProfile(user)
     }
 
     private suspend fun completeInviteProfile(user: FirebaseUser): AppUser? {
@@ -168,15 +134,18 @@ class AuthRepository(private val context: Context) {
         val invite = fs.collection("userInvites").document(email).get().await()
         if (!invite.exists()) return null
         val data = invite.data ?: return null
+        val orgId = data["orgId"] as? String ?: return null // legacy/malformed invite with no org
         val profile = AppUser(
             uid = user.uid,
             fullName = data["fullName"] as? String ?: email,
             email = data["email"] as? String ?: email,
             role = data["role"] as? String ?: "Security Officer",
             department = DepartmentUtil.normalize(data["department"] as? String).ifBlank { null },
+            orgId = orgId,
         )
         fs.collection("users").document(user.uid).set(
             hashMapOf(
+                "orgId" to profile.orgId,
                 "fullName" to profile.fullName,
                 "email" to profile.email,
                 "role" to profile.role,
@@ -195,12 +164,14 @@ class AuthRepository(private val context: Context) {
             val snap = firestore.collection("users").document(user.uid).get().await()
             if (snap.exists()) {
                 val data = snap.data ?: emptyMap()
+                val orgId = data["orgId"] as? String ?: return null
                 return AppUser(
                     uid = user.uid,
                     fullName = data["fullName"] as? String ?: user.displayName ?: "Officer",
                     email = data["email"] as? String ?: user.email.orEmpty(),
                     role = data["role"] as? String ?: "Security Officer",
                     department = DepartmentUtil.normalize(data["department"] as? String).ifBlank { null },
+                    orgId = orgId,
                 )
             }
         }
@@ -212,6 +183,7 @@ class AuthRepository(private val context: Context) {
             email = user.email ?: fallback.email,
             role = fallback.role,
             department = fallback.department,
+            orgId = fallback.orgId,
         )
     }
 
@@ -220,7 +192,7 @@ class AuthRepository(private val context: Context) {
             val firebaseUser = auth?.currentUser ?: return
             val generation = sessionGeneration
             scope.launch {
-                val profile = resolveProfileAfterAuth(firebaseUser, firebaseUser.email.orEmpty())
+                val profile = resolveProfileAfterAuth(firebaseUser)
                 if (generation != sessionGeneration) return@launch
                 if (auth?.currentUser?.uid != firebaseUser.uid) return@launch
                 if (profile == null) {

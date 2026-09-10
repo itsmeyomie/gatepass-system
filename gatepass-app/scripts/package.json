@@ -1,0 +1,12 @@
+{
+  "name": "gatepass-migration-scripts",
+  "private": true,
+  "description": "One-off admin scripts, run manually and locally. Never deployed.",
+  "type": "commonjs",
+  "scripts": {
+    "migrate": "node migrate-to-orgs.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.0.0"
+  }
+}

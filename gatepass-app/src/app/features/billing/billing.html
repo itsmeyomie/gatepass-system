@@ -1,0 +1,104 @@
+<div class="page-header">
+  <div>
+    <h1>Billing &amp; Subscription</h1>
+    <p class="subtitle">Manage your Upstack Smart Gate System plan and payments.</p>
+  </div>
+</div>
+
+@if (!subscription()) {
+  <div class="card"><p class="empty-state">Loading subscription…</p></div>
+} @else {
+  @if (state() === 'locked') {
+    <div class="lock-banner">
+      Access is locked until payment is made. Pay now to restore full access for your team.
+    </div>
+  } @else if (showReminder()) {
+    <div class="reminder-banner">
+      @if (state() === 'trial') {
+        Your free trial ends in {{ daysLeft() }} day{{ daysLeft() === 1 ? '' : 's' }}. Pay now to avoid interruption.
+      } @else if (state() === 'grace') {
+        Your subscription lapsed and you're in a grace period — {{ daysLeft() }} day{{ daysLeft() === 1 ? '' : 's' }} left before access locks.
+      } @else {
+        Your current period ends in {{ daysLeft() }} day{{ daysLeft() === 1 ? '' : 's' }}.
+      }
+    </div>
+  }
+
+  <div class="billing-grid">
+    <div class="card plan-card">
+      <div class="card-header"><span class="card-title">Current plan</span></div>
+      <div class="plan-line">
+        <span>Active users</span>
+        <strong>{{ activeUserCount() }}</strong>
+      </div>
+      <div class="plan-line">
+        <span>Price per user / month</span>
+        <strong>KES {{ subscription()!.pricePerUserKes | number }}</strong>
+      </div>
+      <div class="plan-line total">
+        <span>Monthly total</span>
+        <strong>KES {{ monthlyAmount() | number }}</strong>
+      </div>
+      @if (!subscription()!.onboardingFeePaid) {
+        <div class="plan-line">
+          <span>One-time onboarding fee</span>
+          <strong>KES {{ subscription()!.onboardingFeeKes | number }}</strong>
+        </div>
+        <div class="plan-line total due">
+          <span>Due now</span>
+          <strong>KES {{ amountDue() | number }}</strong>
+        </div>
+      }
+
+      <button class="btn btn-primary btn-block" (click)="payNow()" [disabled]="paying()">
+        {{ paying() ? 'Redirecting to Pesapal…' : 'Pay Now (Visa / Mastercard / M-Pesa)' }}
+      </button>
+      <p class="muted small">You'll be redirected to Pesapal's secure checkout — card and M-Pesa details are handled entirely on their page.</p>
+    </div>
+
+    <div class="card status-card">
+      <div class="card-header"><span class="card-title">Status</span></div>
+      <div class="status-row">
+        <span class="badge" [class]="'badge-' + state()">{{ state() }}</span>
+        @if (deadline()) {
+          <span class="muted">until {{ deadline() | date: 'mediumDate' }}</span>
+        }
+      </div>
+      @if (subscription()!.lastPaymentAt) {
+        <p class="muted small">Last payment: {{ subscription()!.lastPaymentAt | date: 'medium' }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Payment history</span></div>
+    @if (transactions().length) {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Purpose</th>
+              <th>Amount</th>
+              <th>Method</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tx of transactions(); track tx.id) {
+              <tr>
+                <td>{{ tx.initiatedAt | date: 'medium' }}</td>
+                <td>{{ tx.purpose }}</td>
+                <td>KES {{ tx.amountKes | number }}</td>
+                <td>{{ tx.paymentMethod ?? '—' }}</td>
+                <td><span class="badge" [class]="'badge-tx-' + tx.status">{{ tx.status }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty-state">No payments yet.</p>
+    }
+  </div>
+}

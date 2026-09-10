@@ -25,4 +25,6 @@ data class AppUser(
     val email: String,
     val role: String,
     val department: String? = null,
+    /** Tenant this user belongs to — operational Firestore paths live under organizations/{orgId}/... */
+    val orgId: String = "demo-org",
 )

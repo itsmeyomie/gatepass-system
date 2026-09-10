@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject } from '@angular/core';
 import {
   Firestore,
   collection,
@@ -11,26 +11,36 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from '@angular/fire/firestore';
 import { Auth, sendPasswordResetEmail } from '@angular/fire/auth';
 import { DataStoreService } from './data-store.service';
+import { OrgContextService } from './org-context.service';
 import { AppUser } from '../models';
 import { environment } from '../../../environments/environment';
 import { firestoreDate } from '../utils/firestore-mapper';
 import { normalizeDepartment } from '../utils/department.util';
 
-export interface CreateUserInput extends Omit<AppUser, 'uid' | 'createdAt' | 'active'> {
+export interface CreateUserInput extends Omit<AppUser, 'uid' | 'orgId' | 'createdAt' | 'active'> {
   password: string;
 }
 
 /**
  * User accounts — Firestore profiles + invite-based activation (works on Spark plan).
+ *
+ * `users`/`userInvites` stay top-level collections (a login must resolve a profile
+ * by uid alone, before the client knows which org subtree to read) but every doc
+ * carries `orgId` and every query here is scoped to the signed-in user's org.
+ *
+ * Injects OrgContextService rather than AuthService — AuthService already imports
+ * UserService, so the reverse injection would be an Angular DI cycle.
  */
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private readonly store = inject(DataStoreService);
   private readonly firestore = inject(Firestore, { optional: true });
   private readonly auth = inject(Auth, { optional: true });
+  private readonly orgContext = inject(OrgContextService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly users = this.store.users;
@@ -42,13 +52,14 @@ export class UserService {
   private pendingInvites: AppUser[] = [];
 
   constructor() {
-    if (this.useFirestore()) {
-      this.startFirestoreListeners();
-      this.destroyRef.onDestroy(() => {
-        this.unsubUsers?.();
-        this.unsubInvites?.();
-      });
-    }
+    effect(() => {
+      const orgId = this.orgContext.orgId();
+      this.stopFirestoreListeners();
+      if (this.useFirestore() && orgId) {
+        this.startFirestoreListeners(orgId);
+      }
+    });
+    this.destroyRef.onDestroy(() => this.stopFirestoreListeners());
   }
 
   verifyDemoPassword(email: string, password: string): boolean {
@@ -66,12 +77,14 @@ export class UserService {
 
     if (this.useFirestore()) {
       if (!this.firestore) throw new Error('Firestore unavailable.');
+      const orgId = this.requireOrgId();
       const email = data.email.trim().toLowerCase();
       const existingInvite = await getDoc(doc(this.firestore, 'userInvites', email));
       if (existingInvite.exists()) {
         throw new Error('An invitation already exists for this email.');
       }
       await setDoc(doc(this.firestore, 'userInvites', email), {
+        orgId,
         fullName: data.fullName.trim(),
         email,
         role: data.role,
@@ -84,6 +97,7 @@ export class UserService {
         ...data,
         email,
         uid: `invite:${email}`,
+        orgId,
         active: true,
         createdAt: new Date(),
       };
@@ -96,6 +110,7 @@ export class UserService {
       department: data.department?.trim() || undefined,
       phone: data.phone?.trim() || undefined,
       uid: this.store.newId('u'),
+      orgId: this.orgContext.orgId() ?? 'demo-org',
       active: true,
       createdAt: new Date(),
     };
@@ -193,6 +208,12 @@ export class UserService {
     return uid.startsWith('invite:');
   }
 
+  private requireOrgId(): string {
+    const orgId = this.orgContext.orgId();
+    if (!orgId) throw new Error('No organization context — sign in again.');
+    return orgId;
+  }
+
   private toFirestorePatch(patch: Partial<AppUser>): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     if (patch.fullName !== undefined) out['fullName'] = patch.fullName.trim();
@@ -213,10 +234,14 @@ export class UserService {
     );
   }
 
-  private startFirestoreListeners(): void {
+  private startFirestoreListeners(orgId: string): void {
     if (!this.firestore) return;
 
-    const usersQ = query(collection(this.firestore, 'users'), orderBy('createdAt', 'desc'));
+    const usersQ = query(
+      collection(this.firestore, 'users'),
+      where('orgId', '==', orgId),
+      orderBy('createdAt', 'desc'),
+    );
     this.unsubUsers = onSnapshot(
       usersQ,
       (snap) => {
@@ -226,12 +251,17 @@ export class UserService {
       (err) => console.error('users listener failed', err),
     );
 
-    const invitesQ = query(collection(this.firestore, 'userInvites'), orderBy('createdAt', 'desc'));
+    const invitesQ = query(
+      collection(this.firestore, 'userInvites'),
+      where('orgId', '==', orgId),
+      orderBy('createdAt', 'desc'),
+    );
     this.unsubInvites = onSnapshot(
       invitesQ,
       (snap) => {
         this.pendingInvites = snap.docs.map((d) => ({
           uid: `invite:${d.id}`,
+          orgId: (d.data()['orgId'] as string) ?? orgId,
           fullName: (d.data()['fullName'] as string) ?? '',
           email: (d.data()['email'] as string) ?? d.id,
           role: d.data()['role'] as AppUser['role'],
@@ -246,6 +276,13 @@ export class UserService {
     );
   }
 
+  private stopFirestoreListeners(): void {
+    this.unsubUsers?.();
+    this.unsubInvites?.();
+    this.unsubUsers = null;
+    this.unsubInvites = null;
+  }
+
   private mergeUserLists(): void {
     this.store.users.set([...this.pendingInvites, ...this.activeUsers]);
   }
@@ -253,6 +290,7 @@ export class UserService {
   private mapUserDoc(id: string, data: Record<string, unknown>): AppUser {
     return {
       uid: id,
+      orgId: (data['orgId'] as string) ?? '',
       fullName: (data['fullName'] as string) ?? '',
       email: (data['email'] as string) ?? '',
       role: data['role'] as AppUser['role'],

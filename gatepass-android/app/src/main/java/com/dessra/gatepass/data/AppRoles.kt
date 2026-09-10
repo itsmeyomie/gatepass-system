@@ -39,7 +39,7 @@ object AppRoles {
         "Security Supervisor" -> "Supervisor Console"
         "Management" -> "Executive Console"
         "Security Officer" -> "Security Console"
-        else -> "Dessra Smart Gate"
+        else -> "Upstack Smart Gate"
     }
 
     fun departmentFilterFor(user: AppUser?): String? =

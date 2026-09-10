@@ -1,54 +1,58 @@
 /* ==========================================================================
-   Dessra Smart Gate System — Global Theme
+   Upstack Smart Gate System — Global Theme
    Palette: Pink, Purple, White, Black (BRD design requirement)
    ========================================================================== */
 
 :root {
   /* Brand palette */
-  --color-purple: #7c3aed;          /* primary brand / action */
-  --color-purple-dark: #5b21b6;
+  --color-purple: #6d28d9;          /* primary brand / action */
+  --color-purple-dark: #4c1d95;
+  --color-purple-deep: #2e1065;     /* near-black surfaces (sidebar accents, hero) */
   --color-purple-light: #a78bfa;
-  --color-pink: #ec4899;            /* accent / highlight */
-  --color-pink-dark: #db2777;
+  --color-purple-tint: #f4f1fc;     /* faint wash for selected/hover surfaces */
+  --color-pink: #db2777;            /* accent — used sparingly, never as a wash */
+  --color-pink-dark: #9d174d;
   --color-pink-light: #f9a8d4;
   --color-white: #ffffff;
   --color-black: #0f0f14;           /* high-contrast surfaces */
   --color-black-soft: #1c1c26;
 
-  /* Brand gradient (headers / buttons) */
-  --gradient-brand: linear-gradient(135deg, var(--color-purple) 0%, var(--color-pink) 100%);
-  --gradient-brand-soft: linear-gradient(135deg, rgba(124, 58, 237, 0.12) 0%, rgba(236, 72, 153, 0.12) 100%);
+  /* Brand gradient — reserved for a single hero moment (login), not general UI */
+  --gradient-brand: linear-gradient(165deg, var(--color-purple-deep) 0%, #241056 55%, var(--color-black) 100%);
+  --gradient-brand-soft: linear-gradient(135deg, rgba(109, 40, 217, 0.08) 0%, rgba(219, 39, 119, 0.08) 100%);
 
   /* Neutrals */
-  --bg-app: #f5f3fb;
+  --bg-app: #f7f6fb;
   --bg-surface: var(--color-white);
-  --bg-muted: #f3f0fa;
-  --text-primary: #16121f;
-  --text-secondary: #6b6580;
+  --bg-muted: #f1eef8;
+  --text-primary: #1a1723;
+  --text-secondary: #635d75;
+  --text-tertiary: #9892a8;
   --text-on-brand: var(--color-white);
-  --border-color: #e8e3f2;
+  --border-color: #e6e2f0;
+  --border-color-strong: #d6d0e6;
 
   /* Status colors */
-  --status-pending: #f59e0b;
+  --status-pending: #b45309;
   --status-pending-bg: #fef3c7;
-  --status-approved: #10b981;
+  --status-approved: #047857;
   --status-approved-bg: #d1fae5;
-  --status-rejected: #ef4444;
+  --status-rejected: #b91c1c;
   --status-rejected-bg: #fee2e2;
-  --status-checkedout: #6366f1;
+  --status-checkedout: #4338ca;
   --status-checkedout-bg: #e0e7ff;
-  --status-neutral: #64748b;
+  --status-neutral: #475569;
   --status-neutral-bg: #f1f5f9;
 
   /* Layout */
   --sidebar-width: 264px;
   --header-height: 64px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --shadow-sm: 0 1px 3px rgba(15, 15, 20, 0.08);
-  --shadow-md: 0 6px 18px rgba(91, 33, 182, 0.10);
-  --shadow-lg: 0 16px 40px rgba(91, 33, 182, 0.16);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(15, 15, 20, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 15, 20, 0.08);
+  --shadow-lg: 0 12px 28px rgba(15, 15, 20, 0.14);
 
   --font-base: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
@@ -66,9 +70,36 @@ html, body {
   padding: 0;
   height: 100%;
   font-family: var(--font-base);
-  background: var(--bg-app);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Ambient background mesh — a handful of soft, slowly-drifting brand-color
+ * glows behind every screen. Opaque cards/surfaces sit on top and stay fully
+ * crisp; the mesh is only ever visible in page padding/gaps, never behind
+ * text. Applied to <body> so it cascades everywhere for free (main-layout's
+ * `.content` and the auth pages intentionally leave their own background
+ * transparent so this shows through).
+ */
+html, body {
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(ellipse 900px 650px at 12% 18%, rgba(46, 16, 101, 0.09), transparent 60%),
+    radial-gradient(ellipse 750px 750px at 88% 12%, rgba(167, 139, 250, 0.10), transparent 60%),
+    radial-gradient(ellipse 950px 750px at 78% 92%, rgba(157, 23, 77, 0.07), transparent 60%),
+    radial-gradient(ellipse 650px 650px at 8% 88%, rgba(109, 40, 217, 0.07), transparent 60%);
+  background-size: 180% 180%;
+  background-repeat: no-repeat;
+  animation: meshDrift 90s ease-in-out infinite alternate;
+}
+@keyframes meshDrift {
+  0% { background-position: 0% 0%, 100% 0%, 100% 100%, 0% 100%; }
+  50% { background-position: 12% 8%, 88% 14%, 84% 88%, 10% 84%; }
+  100% { background-position: 4% 14%, 94% 4%, 92% 96%, 4% 78%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html, body { animation: none; }
 }
 
 /* Friendly scrollbars + keyboard-focusable scroll regions */
@@ -80,7 +111,7 @@ html, body {
   outline: none;
 }
 .scroll-region:focus-visible {
-  box-shadow: inset 0 0 0 2px rgba(124, 58, 237, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(109, 40, 217, 0.35);
 }
 
 .scroll-region::-webkit-scrollbar,
@@ -97,7 +128,7 @@ html, body {
 .scroll-region::-webkit-scrollbar-thumb,
 .nav::-webkit-scrollbar-thumb,
 .table-scroll::-webkit-scrollbar-thumb {
-  background: rgba(124, 58, 237, 0.28);
+  background: rgba(109, 40, 217, 0.28);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -105,14 +136,15 @@ html, body {
 .scroll-region::-webkit-scrollbar-thumb:hover,
 .nav::-webkit-scrollbar-thumb:hover,
 .table-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(124, 58, 237, 0.45);
+  background: rgba(109, 40, 217, 0.45);
   background-clip: padding-box;
 }
 
 h1, h2, h3, h4 {
   margin: 0 0 0.4rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
 }
 
 a {
@@ -126,24 +158,24 @@ a {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   padding: 10px 18px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn:active { transform: translateY(0.5px); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn-primary {
-  background: var(--gradient-brand);
+  background: var(--color-purple);
   color: var(--text-on-brand);
-  box-shadow: var(--shadow-md);
 }
-.btn-primary:hover:not(:disabled) { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+.btn-primary:hover:not(:disabled) { background: var(--color-purple-dark); }
+.btn-primary:focus-visible { box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.22); }
 
 .btn:focus-visible,
 .nav-link:focus-visible,
@@ -156,30 +188,33 @@ textarea:focus-visible {
 }
 
 .btn-outline {
-  background: transparent;
+  background: var(--bg-surface);
   color: var(--color-purple);
-  border: 1.5px solid var(--color-purple-light);
+  border-color: var(--border-color-strong);
 }
-.btn-outline:hover:not(:disabled) { background: var(--gradient-brand-soft); }
+.btn-outline:hover:not(:disabled) { background: var(--color-purple-tint); border-color: var(--color-purple-light); }
 
 .btn-ghost {
-  background: var(--bg-muted);
-  color: var(--text-primary);
+  background: transparent;
+  color: var(--text-secondary);
 }
-.btn-ghost:hover:not(:disabled) { background: #e9e3f7; }
+.btn-ghost:hover:not(:disabled) { background: var(--bg-muted); color: var(--text-primary); }
 
 .btn-danger {
   background: var(--status-rejected);
   color: #fff;
 }
+.btn-danger:hover:not(:disabled) { background: #991616; }
 .btn-success {
   background: var(--status-approved);
   color: #fff;
 }
+.btn-success:hover:not(:disabled) { background: #036649; }
 .btn-warning {
   background: var(--status-pending);
   color: #fff;
 }
+.btn-warning:hover:not(:disabled) { background: #92400e; }
 .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
 .btn-block { width: 100%; }
 
@@ -190,10 +225,10 @@ textarea:focus-visible {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   padding: 20px;
-  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+  transition: border-color 0.16s ease;
 }
 .card:hover {
-  box-shadow: var(--shadow-md);
+  border-color: var(--border-color-strong);
 }
 .card-header {
   display: flex;
@@ -201,7 +236,7 @@ textarea:focus-visible {
   justify-content: space-between;
   margin-bottom: 16px;
 }
-.card-title { font-size: 1.05rem; font-weight: 700; }
+.card-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.005em; }
 
 /* ----- Forms ----- */
 .form-grid {
@@ -236,7 +271,7 @@ textarea:focus-visible {
 .form-field textarea:focus {
   outline: none;
   border-color: var(--color-purple);
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.15);
 }
 .field-error { color: var(--status-rejected); font-size: 0.75rem; }
 
@@ -341,9 +376,9 @@ textarea:focus-visible {
 }
 .chip:hover { border-color: var(--color-purple-light); }
 .chip-active {
-  background: var(--gradient-brand);
+  background: var(--color-purple);
   color: #fff;
-  border-color: transparent;
+  border-color: var(--color-purple);
 }
 .search {
   min-width: 240px;
@@ -356,7 +391,7 @@ textarea:focus-visible {
 .search:focus {
   outline: none;
   border-color: var(--color-purple);
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.15);
 }
 
 .table-scroll { overflow-x: auto; overflow-y: visible; overscroll-behavior: contain; }

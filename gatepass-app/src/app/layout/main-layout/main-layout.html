@@ -2,7 +2,9 @@
   <!-- Sidebar -->
   <aside #sidebarEl class="sidebar" (click)="focusNavPane($event)">
     <div class="brand">
-      <img src="/assets/dessra-logo.png" alt="Dessra Ventures" class="sidebar-logo" />
+      <div class="brand-badge">
+        <img src="/assets/dessra-logo.png" alt="Upstack" class="sidebar-logo" />
+      </div>
     </div>
 
     <nav
@@ -41,7 +43,7 @@
       >
         {{ loggingOut() ? 'Signing out…' : 'Sign out' }}
       </button>
-      <p>Dessra Ventures Ltd</p>
+      <p>Upstack</p>
       <p class="nav-scroll-hint">Tip: hover menu · scroll wheel or ↑↓ keys</p>
       <p class="muted-foot">v1.0 · 2026</p>
     </div>

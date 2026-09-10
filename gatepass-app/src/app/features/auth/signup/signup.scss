@@ -1,0 +1,61 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* transparent — lets the global animated mesh (styles.scss) show through */
+}
+
+.signup-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 48px 20px;
+}
+
+.signup-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 32px;
+}
+
+.signup-head h1 {
+  font-size: 1.4rem;
+  margin-bottom: 4px;
+}
+
+.plan-summary {
+  margin: 20px 0;
+  padding: 14px 16px;
+  background: var(--color-purple-tint);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plan-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+.plan-row strong {
+  color: var(--color-purple);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.error-banner {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--status-rejected-bg);
+  color: var(--status-rejected);
+  font-size: 0.85rem;
+}
+
+.small {
+  font-size: 0.82rem;
+  text-align: center;
+  margin-top: 18px;
+}

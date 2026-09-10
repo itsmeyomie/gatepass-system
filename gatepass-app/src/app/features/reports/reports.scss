@@ -18,8 +18,8 @@
 .inner-card h3 { margin: 0 0 12px; font-size: 0.95rem; }
 
 .catalog-card h3 { margin: 0 0 12px; }
-.active-row { background: rgba(124, 58, 237, 0.06); }
-.link-btn { background: none; border: none; color: var(--brand-purple); font-weight: 600; cursor: pointer; padding: 0; }
+.active-row { background: rgba(109, 40, 217, 0.06); }
+.link-btn { background: none; border: none; color: var(--color-purple); font-weight: 600; cursor: pointer; padding: 0; }
 code { font-size: 0.8rem; background: var(--bg-muted); padding: 2px 6px; border-radius: 4px; }
 
 .tiles {
@@ -35,7 +35,7 @@ code { font-size: 0.8rem; background: var(--bg-muted); padding: 2px 6px; border-
   box-shadow: var(--shadow-sm);
   padding: 20px;
 }
-.tile-brand { background: var(--gradient-brand); color: #fff; }
+.tile-brand { background: var(--color-purple-deep); color: #fff; }
 .tv { font-size: 2rem; font-weight: 800; line-height: 1; }
 .tv.warn { color: var(--status-pending); }
 .tv.ok { color: var(--status-approved); }

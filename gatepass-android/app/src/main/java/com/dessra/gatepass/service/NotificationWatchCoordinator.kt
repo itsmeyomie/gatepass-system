@@ -21,15 +21,15 @@ object NotificationWatchCoordinator {
         when {
             user.role == "Department Officer" && !user.department.isNullOrBlank() -> {
                 watchActive = true
-                ApprovalWatchService.startForDepartment(context, user.department!!, user.role)
+                ApprovalWatchService.startForDepartment(context, user.orgId, user.department!!, user.role)
             }
             AppRoles.canApproveVisitors(user.role) -> {
                 watchActive = true
-                ApprovalWatchService.startWatchAll(context, user.role)
+                ApprovalWatchService.startWatchAll(context, user.orgId, user.role)
             }
             AppRoles.canViewGateStatus(user.role) -> {
                 watchActive = true
-                ApprovalWatchService.startGateWatch(context, user.role)
+                ApprovalWatchService.startGateWatch(context, user.orgId, user.role)
             }
             else -> {
                 watchActive = false

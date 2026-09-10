@@ -32,7 +32,7 @@ import { AuthService } from '../../../core/services/auth.service';
         gap: 10px;
         text-align: center;
         padding: 32px 24px;
-        background: var(--bg-app);
+        /* transparent — lets the global animated mesh (styles.scss) show through */
       }
       .icon-wrap {
         width: 80px;
@@ -47,10 +47,7 @@ import { AuthService } from '../../../core/services/auth.service';
       .code {
         font-size: 4rem;
         font-weight: 800;
-        background: var(--gradient-brand);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
+        color: var(--color-purple-deep);
         line-height: 1;
       }
       h1 { font-size: 1.6rem; margin: 8px 0; }
